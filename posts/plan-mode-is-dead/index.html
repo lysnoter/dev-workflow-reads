@@ -1,0 +1,1460 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>计划模式已死（中文译本）</title>
+  <meta name="description" content="Ayman Nadeem 的博文《Plan mode is dead》中文译本。作者回顾了自己围绕“计划模式”打造 AI 桌面编程应用 Nuanced 的经历，剖析为什么显式的计划模式与长篇 AI 生成规格文档正在失效，并指出在多 Agent 并行时代，“让人类持续理解系统”仍是未解的核心问题。保留全部 7 张英文配图，支持灯箱预览、左侧分级目录与字数统计。">
+    <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('oa-article-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    /* 暖纸编辑风长文布局：与 artifacts/ 目录其他中文译本保持一致 */
+    :root {
+      --ground: #f6f3ec;
+      --surface: #fdfcf9;
+      --surface-muted: #eee9de;
+      --surface-code: #1d1c19;
+      --ink: #1b1916;
+      --ink-secondary: #4a453e;
+      --ink-quiet: #696257;
+      --ink-code: #f0ede5;
+      --line: #ded7c9;
+      --line-strong: #c8bfb0;
+      --accent: #c96442;
+      --accent-hover: #b15435;
+      --accent-soft: #f3e4dc;
+      --ok: #266b4e;
+      --ok-soft: #e2efe8;
+
+      --sidebar-w: 288px;
+      --content-max: 760px;
+      --font-sans: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font-serif: ui-serif, Georgia, "Songti SC", "STSong", "Noto Serif SC", serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --ground: #171614;
+        --surface: #201f1c;
+        --surface-muted: #292723;
+        --surface-code: #12110f;
+        --ink: #ece8df;
+        --ink-secondary: #c7c1b6;
+        --ink-quiet: #9d968a;
+        --ink-code: #ece8df;
+        --line: #34312c;
+        --line-strong: #4a453e;
+        --accent: #e08262;
+        --accent-hover: #eb987b;
+        --accent-soft: #3a2620;
+        --ok: #6cc29b;
+        --ok-soft: #1b3127;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+        --ground: #171614;
+        --surface: #201f1c;
+        --surface-muted: #292723;
+        --surface-code: #12110f;
+        --ink: #ece8df;
+        --ink-secondary: #c7c1b6;
+        --ink-quiet: #9d968a;
+        --ink-code: #ece8df;
+        --line: #34312c;
+        --line-strong: #4a453e;
+        --accent: #e08262;
+        --accent-hover: #eb987b;
+        --accent-soft: #3a2620;
+        --ok: #6cc29b;
+        --ok-soft: #1b3127;
+        color-scheme: dark;
+      }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 28px;
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.78;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    a:hover {
+      color: var(--accent-hover);
+      border-bottom-color: var(--accent-hover);
+    }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+
+    /* 整体双栏框架 */
+    .layout {
+      display: flex;
+      min-height: 100dvh;
+    }
+
+    /* 左侧固定目录菜单 */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.22s ease;
+    }
+
+    .sidebar-header {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .sidebar-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink-quiet);
+    }
+
+    .sidebar-collapse-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink-quiet);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .sidebar-collapse-btn:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+    }
+
+    .sidebar-doc-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.42;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 4px;
+      background: var(--surface-muted);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 0.12s linear;
+    }
+
+    .progress-pct {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-quiet);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 10px 24px;
+    }
+
+    .nav-group-label {
+      padding: 6px 10px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-quiet);
+      letter-spacing: 0.04em;
+    }
+
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-sublist {
+      list-style: none;
+      margin: 2px 0 6px 26px;
+      padding: 0 0 0 10px;
+      border-left: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border-bottom: none;
+      color: var(--ink-secondary);
+      font-size: 13px;
+      line-height: 1.4;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-link.is-sub {
+      padding: 3px 8px;
+      font-size: 12px;
+      color: var(--ink-quiet);
+    }
+
+    .nav-link:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+      border-bottom: none;
+    }
+
+    .nav-link.is-active {
+      background: var(--accent-soft);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .nav-num {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-quiet);
+      margin-top: 2px;
+      min-width: 18px;
+    }
+
+    .nav-link.is-active .nav-num {
+      color: var(--accent);
+    }
+
+    .sidebar-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--ink-quiet);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sidebar-footer a {
+      color: var(--ink-secondary);
+      border-bottom-color: var(--line-strong);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sidebar-footer a:hover {
+      color: var(--accent);
+    }
+
+    .copy-mini-btn {
+      flex-shrink: 0;
+      border: 1px solid var(--line-strong);
+      background: var(--ground);
+      color: var(--ink-secondary);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .copy-mini-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .copy-mini-btn.is-copied {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    /* 桌面端收起菜单状态 */
+    body.sidebar-collapsed .sidebar {
+      transform: translateX(-100%);
+    }
+    body.sidebar-collapsed .main {
+      margin-left: 0;
+    }
+
+    /* 展开菜单浮动按钮 */
+    .menu-toggle-btn {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 99px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+    .menu-toggle-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    body.sidebar-collapsed .menu-toggle-btn {
+      display: inline-flex;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 14, 12, 0.48);
+      z-index: 38;
+    }
+
+    /* 主阅读区 */
+    .main {
+      flex: 1;
+      min-width: 0;
+      margin-left: var(--sidebar-w);
+      padding: 40px 28px 88px;
+      transition: margin-left 0.22s ease;
+    }
+
+    .article-wrap {
+      max-width: var(--content-max);
+      margin: 0 auto;
+    }
+
+    /* 顶部来源标记与标题 */
+    .article-header {
+      margin-bottom: 24px;
+    }
+
+    .source-kicker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 13px;
+      color: var(--ink-quiet);
+      margin-bottom: 16px;
+    }
+
+    .pixel-mark {
+      width: 18px;
+      height: 18px;
+      fill: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .badge-translation {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge-cat {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--line-strong);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+    }
+
+    .article-title {
+      font-family: var(--font-serif);
+      font-size: clamp(25px, 4.4vw, 39px);
+      font-weight: 700;
+      line-height: 1.26;
+      letter-spacing: -0.015em;
+      margin: 0 0 10px;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .article-en-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-style: italic;
+      color: var(--ink-quiet);
+      margin: 0 0 18px;
+      line-height: 1.45;
+    }
+
+    .article-standfirst {
+      font-size: 17.5px;
+      line-height: 1.72;
+      color: var(--ink-secondary);
+      margin: 0 0 22px;
+      padding-left: 16px;
+      border-left: 3px solid var(--accent);
+    }
+
+    .meta-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px 16px;
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .meta-cell {
+      min-width: 0;
+    }
+
+    .meta-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-quiet);
+      margin-bottom: 2px;
+    }
+
+    .meta-value {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.38;
+    }
+
+    /* 开头字数统计面板 */
+    .word-stats {
+      margin: 20px 0 32px;
+      padding: 16px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px 16px;
+    }
+
+    .stat-item {
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--ink-quiet);
+      margin-bottom: 3px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+    }
+
+    .stat-value.is-compact {
+      font-size: 15.5px;
+      line-height: 1.5;
+    }
+
+    .stat-sub {
+      font-size: 11.5px;
+      color: var(--ink-quiet);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.35;
+    }
+
+    /* 正文排版 */
+    .article-body {
+      font-size: 16.5px;
+      line-height: 1.84;
+      color: var(--ink);
+    }
+
+    .article-body p {
+      margin: 0 0 1.28em;
+    }
+
+    .article-body ul,
+    .article-body ol {
+      margin: 0.4em 0 1.4em;
+      padding-left: 1.5em;
+    }
+
+    .article-body li {
+      margin-bottom: 0.58em;
+      line-height: 1.76;
+    }
+
+    .article-body li strong {
+      color: var(--ink);
+    }
+
+    .article-body blockquote {
+      margin: 18px 0 22px;
+      padding: 13px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      color: var(--ink-secondary);
+      font-size: 15.5px;
+      line-height: 1.72;
+    }
+
+    .article-body blockquote p:last-child {
+      margin-bottom: 0;
+    }
+
+    .note-line {
+      font-size: 14px;
+      color: var(--ink-quiet);
+      font-style: italic;
+    }
+
+    .ending-rule {
+      margin: 36px 0 22px;
+      border: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .lead-in {
+      margin-bottom: 24px;
+    }
+
+    .article-section {
+      margin-top: 48px;
+      padding-top: 30px;
+      border-top: 1px solid var(--line);
+    }
+
+    .section-heading {
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 2.8vw, 27px);
+      font-weight: 700;
+      line-height: 1.34;
+      margin: 0 0 18px;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      text-wrap: balance;
+    }
+
+    .section-num-badge {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      font-variant-numeric: tabular-nums;
+      transform: translateY(-2px);
+    }
+
+    .sub-heading {
+      font-family: var(--font-serif);
+      font-size: clamp(18.5px, 2.2vw, 21px);
+      font-weight: 700;
+      line-height: 1.38;
+      margin: 34px 0 14px;
+      color: var(--ink);
+      padding-top: 6px;
+    }
+
+    /* 内联代码 */
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.87em;
+      padding: 0.14em 0.42em;
+      border-radius: 4px;
+      background: var(--surface-muted);
+      color: var(--ink);
+      word-break: break-word;
+      border: 1px solid color-mix(in srgb, var(--line-strong) 45%, transparent);
+    }
+
+    /* 表格 */
+    .table-wrap {
+      margin: 22px 0 26px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      line-height: 1.62;
+      min-width: 520px;
+    }
+
+    .data-table caption {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .data-table thead th {
+      text-align: left;
+      padding: 11px 16px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-quiet);
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--line-strong);
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .data-table tbody th,
+    .data-table tbody td {
+      padding: 12px 16px;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-secondary);
+      text-align: left;
+    }
+
+    .data-table tbody th {
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .data-table tbody tr:last-child th,
+    .data-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .data-table .col-ref {
+      white-space: nowrap;
+      font-size: 13.5px;
+    }
+
+    /* 配图容器 */
+    .article-figure {
+      margin: 26px 0 30px;
+    }
+
+    .article-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      cursor: zoom-in;
+      transition: border-color 0.15s ease;
+    }
+
+    .article-figure img:hover {
+      border-color: var(--accent);
+    }
+
+    .article-figure figcaption {
+      margin-top: 8px;
+      padding: 4px 6px 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink-quiet);
+      text-align: center;
+    }
+
+    .fig-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-right: 6px;
+      text-transform: uppercase;
+    }
+
+    /* 页脚 */
+    .article-footer {
+      margin-top: 48px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--ink-quiet);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px 18px;
+    }
+
+    /* 图片放大灯箱 */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(12, 11, 10, 0.9);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+
+    .lightbox.is-open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 82vh;
+      width: auto;
+      height: auto;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      cursor: default;
+      background: #f5f2eb;
+    }
+
+    .lightbox-caption {
+      margin-top: 14px;
+      color: #dfd9cf;
+      font-size: 13.5px;
+      max-width: 820px;
+      text-align: center;
+      line-height: 1.55;
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 50%;
+      background: rgba(30, 28, 25, 0.85);
+      color: #fff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .lightbox-close:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* 响应式：窄屏与移动端 */
+    @media (max-width: 960px) {
+      .sidebar {
+        transform: translateX(-100%);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+      }
+      body.sidebar-open .sidebar {
+        transform: translateX(0);
+      }
+      body.sidebar-open .sidebar-backdrop {
+        display: block;
+      }
+      .main {
+        margin-left: 0;
+        padding: 66px 20px 64px;
+      }
+      .menu-toggle-btn {
+        display: inline-flex;
+      }
+      .meta-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .word-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .main {
+        padding: 64px 16px 56px;
+      }
+      .word-stats {
+        padding: 13px 14px;
+        gap: 10px 12px;
+      }
+      .stat-value {
+        font-size: 16.5px;
+      }
+      .article-standfirst {
+        font-size: 16px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .sidebar, .main, .progress-fill, a, .copy-mini-btn { transition: none; }
+    }
+  
+    /* 浅色 / 暗色模式切换按钮与悬浮工具条（open-artifacts-article-style 对齐） */
+    .sidebar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink-quiet);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .theme-toggle-btn:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+    .icon-sun { display: none; }
+    .icon-moon { display: block; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .icon-sun { display: block; }
+      :root:not([data-theme="light"]) .icon-moon { display: none; }
+    }
+    :root[data-theme="dark"] .icon-sun { display: block; }
+    :root[data-theme="dark"] .icon-moon { display: none; }
+
+    .floating-controls {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    body.sidebar-collapsed .floating-controls {
+      display: inline-flex;
+    }
+    .floating-controls .menu-toggle-btn {
+      position: static;
+      display: inline-flex;
+    }
+    .floating-theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 1px solid var(--line-strong);
+      border-radius: 99px;
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .floating-theme-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    @media (max-width: 960px) {
+      .floating-controls {
+        display: inline-flex;
+      }
+    }
+  </style>
+
+  <style id="site-back-nav-style">
+    .site-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--line, #ded7c9);
+      background: var(--ground, #f6f3ec);
+      color: var(--ink-secondary, #4a453e);
+      font-family: var(--font-sans, system-ui, sans-serif);
+      font-size: 12.5px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .site-back-link:hover {
+      border-color: var(--accent, #c96442);
+      color: var(--accent, #c96442);
+      background: var(--accent-soft, #f3e4dc);
+      text-decoration: none;
+    }
+    .floating-home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--line, #ded7c9);
+      background: var(--surface, #fdfcf9);
+      color: var(--ink-secondary, #4a453e);
+      font-family: var(--font-sans, system-ui, sans-serif);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .floating-home-link:hover {
+      border-color: var(--accent, #c96442);
+      color: var(--accent, #c96442);
+      background: var(--accent-soft, #f3e4dc);
+      text-decoration: none;
+    }
+    .site-back-fallback {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      z-index: 900;
+    }
+  </style>
+</head>
+<body>
+  <div class="floating-controls">
+    <a class="floating-home-link" href="../../" aria-label="返回文章目录" title="返回 Claude Code 工程实践译文集"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>首页</span></a>
+    <button id="menu-open-btn" class="menu-toggle-btn" type="button" aria-label="打开目录菜单" aria-controls="sidebar-nav" aria-expanded="true">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <span>目录</span>
+  </button>
+    <button class="floating-theme-btn" type="button" data-theme-toggle aria-label="切换浅色或暗色模式" title="切换浅色 / 暗色模式">
+      <svg class="icon-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+      </svg>
+      <svg class="icon-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="8" r="2.8" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </div>
+  <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <aside id="sidebar-nav" class="sidebar" aria-label="文章章节导航">
+      <div class="sidebar-header">
+        <a class="site-back-link" href="../../" title="返回 Claude Code 工程实践译文集"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回文章目录</span></a>
+        <div class="sidebar-brand-row">
+          <span class="sidebar-label">章节目录</span>
+          <div class="sidebar-actions">
+            <button class="theme-toggle-btn" type="button" data-theme-toggle aria-label="切换浅色或暗色模式" title="切换浅色 / 暗色模式">
+              <svg class="icon-moon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              </svg>
+              <svg class="icon-sun" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="8" cy="8" r="2.8" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <button id="menu-close-btn" class="sidebar-collapse-btn" type="button" title="收起菜单" aria-label="收起菜单">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          </div>
+        </div>
+        <p class="sidebar-doc-title">计划模式已死</p>
+        <div class="progress-wrap" aria-label="阅读进度">
+          <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+          <span id="progress-pct" class="progress-pct">0%</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group-label">正文导航</div>
+        <ul class="nav-list">
+          <li><a class="nav-link is-active" href="#top" data-section="top"><span class="nav-num">00</span><span>导言</span></a></li>
+          <li><a class="nav-link" href="#why-i-built-nuanced" data-section="why-i-built-nuanced"><span class="nav-num">01</span><span>我为什么做 Nuanced</span></a></li>
+          <li><a class="nav-link" href="#existing-plan-modes-didnt-feel-collaborative-enough" data-section="existing-plan-modes-didnt-feel-collaborative-enough"><span class="nav-num">02</span><span>现有的计划模式不够有协作感</span></a></li>
+          <li><a class="nav-link" href="#building-the-dream" data-section="building-the-dream"><span class="nav-num">03</span><span>把理想的工作流做出来</span></a></li>
+          <li>
+            <a class="nav-link" href="#why-i-was-wrong" data-section="why-i-was-wrong"><span class="nav-num">04</span><span>我错在哪里</span></a>
+            <ul class="nav-sublist">
+              <li><a class="nav-link is-sub" href="#planning--plan" data-section="planning--plan">规划 ≠ 计划（Planning != Plan）</a></li>
+              <li><a class="nav-link is-sub" href="#models-got-really-good" data-section="models-got-really-good">模型变得非常强了</a></li>
+              <li><a class="nav-link is-sub" href="#ai-generated-text-is-painful-to-read" data-section="ai-generated-text-is-painful-to-read">AI 生成的文本读起来太痛苦了</a></li>
+              <li><a class="nav-link is-sub" href="#we-split-up-a-process-that-needed-to-feel-continuous" data-section="we-split-up-a-process-that-needed-to-feel-continuous">我们把本该连贯的过程拆碎了</a></li>
+            </ul>
+          </li>
+          <li><a class="nav-link" href="#plan-mode-and-build-modes-were-a-strange-separation" data-section="plan-mode-and-build-modes-were-a-strange-separation"><span class="nav-num">05</span><span>计划模式与构建模式的割裂很奇怪</span></a></li>
+          <li><a class="nav-link" href="#we-still-havent-solved-the-understanding-problem" data-section="we-still-havent-solved-the-understanding-problem"><span class="nav-num">06</span><span>“理解”的问题我们依然没解决</span></a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-row">
+          <span>原文出处：aymannadeem.com</span>
+          <button id="copy-source-url" class="copy-mini-btn" type="button" data-url="https://www.aymannadeem.com/artificial/intelligence,/developer/tools/2026/09/24/plan-mode-is-dead.html">复制链接</button>
+        </div>
+        <a href="https://www.aymannadeem.com/artificial/intelligence,/developer/tools/2026/09/24/plan-mode-is-dead.html" target="_blank" rel="noopener noreferrer">aymannadeem.com/.../plan-mode-is-dead.html</a>
+      </div>
+    </aside>
+
+    <main class="main" id="top">
+      <div class="article-wrap">
+        <header class="article-header">
+          <div class="source-kicker">
+            <svg class="pixel-mark" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 3h2v1h-2zM12 3h2v1h-2zM2 4h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM0 7h1v1h-1zM3 7h3v1h-3zM10 7h3v1h-3zM15 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM13 8h1v1h-1zM15 8h1v1h-1zM0 9h5v1h-5zM6 9h6v1h-6zM13 9h3v1h-3zM2 10h3v1h-3zM6 10h1v1h-1zM9 10h3v1h-3zM13 10h1v1h-1zM3 11h3v1h-3zM10 11h3v1h-3z"/></svg>
+            <span class="badge-translation">完整中文译本</span>
+            <span class="badge-cat">Essay</span>
+            <span>译自 aymannadeem.com</span>
+          </div>
+
+          <h1 class="article-title">计划模式已死</h1>
+          <p class="article-en-title">Plan mode is dead</p>
+          <p class="article-standfirst">作者回顾了自己围绕“计划模式”打造 AI 桌面编程应用 Nuanced 的经历，剖析为什么显式的计划模式与长篇 AI 生成规格文档正在失效，并指出在多 Agent 并行时代，“让人类持续理解系统”仍是未解的核心问题。</p>
+
+          <div class="meta-bar" aria-label="文章元信息">
+            <div class="meta-cell"><div class="meta-label">作者 / Author</div><div class="meta-value">Ayman Nadeem</div></div>
+            <div class="meta-cell"><div class="meta-label">栏目 / Category</div><div class="meta-value">AI · Developer Tools</div></div>
+            <div class="meta-cell"><div class="meta-label">发布日期 / Published</div><div class="meta-value">2026 年 9 月 24 日</div></div>
+            <div class="meta-cell"><div class="meta-label">原文配图 / Figures</div><div class="meta-value">7 张英文原图</div></div>
+          </div>
+        </header>
+
+        <section class="word-stats" aria-label="文章字数与结构统计">
+          <div class="stat-item">
+            <div class="stat-label">中文译文字数</div>
+            <div class="stat-value">3,248 字</div>
+            <div class="stat-sub">3,797 非空字符</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">汉字 / 英文数字词</div>
+            <div class="stat-value is-compact">3,190 / 58</div>
+            <div class="stat-sub">正文字词构成</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">预计阅读时长</div>
+            <div class="stat-value">约 8 分钟</div>
+            <div class="stat-sub">按 400 字/分钟估算</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">内容构成</div>
+            <div class="stat-value is-compact">7 配图</div>
+            <div class="stat-sub">1 处链接 · 6 个章节</div>
+          </div>
+        </section>
+
+        <article class="article-body" id="article-body">
+          <div class="lead-in">
+<p>今年早些时候，我曾坚信“规划（planning）”会成为用 AI 构建软件时最重要的一环。</p>
+<p>我对这个想法笃信不疑，甚至专门围绕它打造并发布了一整款桌面编程应用。<a href="https://www.nuanced.dev/" rel="noopener noreferrer">Nuanced</a> 的出发点源于一个观察：AI 已经让代码生成的速度和体量激增，但支撑这种全新工作节奏的界面却还没有跟上。</p>
+<figure class="article-figure">
+  <img src="assets/img/code-generation-vs-interfaces.png" alt="模型速度与代码生成飞速领跑在标着“Interfaces（界面）”的马车前面。" loading="lazy">
+  <figcaption><span class="fig-tag">FIG 01</span>模型速度与代码生成飞速领跑在标着“Interfaces（界面）”的马车前面。（英文原图）</figcaption>
+</figure>
+<p>Nuanced 对规划的做法失败了，但它也让我意识到，更广泛意义上的“计划模式（plan mode）”其实已经没那么有用了。从历史上看，计划模式承担着两个目的：（1）为 Agent 编写足够精确的指令；（2）帮助人类理解自己正在构建什么。</p>
+<p>我认为，随着模型越来越强，第（1）点正在迅速过时；第（2）点反而比以往任何时候都更重要，但计划模式并不是承载它的正确抽象——尤其是当我们并行运行的 Agent 数量不断增加的时候。</p>
+          </div>
+
+          <section class="article-section" id="why-i-built-nuanced">
+            <h2 class="section-heading"><span class="section-num-badge">01</span><span>我为什么做 Nuanced</span></h2>
+<p>我最初想做的产品，归根结底是在回答一个我认为现在依然相关、而且永远都会相关的问题：当机器修改软件系统的速度超过人类检查变更的速度时，人类该如何对系统维持一套连贯的心智模型？</p>
+<p>模型几分钟就能写出数千行代码，这意味着你甚至还没想清楚自己要做什么、为什么要做，就已经背上了一座沉重的维护大山。这让推理系统行为变得困难，也让调试那些过早固化进代码里的错误假设变得棘手。</p>
+<figure class="article-figure">
+  <img src="assets/img/agent-generated-code-confusion.png" alt="一名焦头烂额的开发者被 Agent 生成的代码、计划、差异对比和文件包围，满脑子是对决策、假设以及谁改了什么的疑问。" loading="lazy">
+  <figcaption><span class="fig-tag">FIG 02</span>一名焦头烂额的开发者被 Agent 生成的代码、计划、差异对比和文件包围，满脑子是对决策、假设以及谁改了什么的疑问。（英文原图）</figcaption>
+</figure>
+<p>虽然这种轻松生成代码的方式带来了更强的多巴胺回报，但它也掩盖了那些令人不舒服却不可或缺的工作：去理解做这件事为什么重要、到底值不值得做，以及严谨地评估产品、设计和基础设施决策。我常常还没意识清醒地做出任何产品决策，就已经有了一个“产品”。如果我对架构的描述不够具体，Agent 就会自作主张地填补空白，哪怕它划分抽象边界的方式会在日后给我埋下祸根。这些关于预期行为和设计的误解，会悄无声息地扩散到聊天界面之下深埋的多个文件中，极易被忽略。比起一开始就把设计做对，事后在这片浑水之下打捞那些难以捉摸的问题，效率反而更低。</p>
+<figure class="article-figure">
+  <img src="assets/img/fishing-beneath-chat.png" alt="一名开发者坐在标着“chat（聊天）”的小船上垂钓，水面下沉着代码文件、隐含假设、产品决策、API 边界、预期行为和隐藏依赖。" loading="lazy">
+  <figcaption><span class="fig-tag">FIG 03</span>一名开发者坐在标着“chat（聊天）”的小船上垂钓，水面下沉着代码文件、隐含假设、产品决策、API 边界、预期行为和隐藏依赖。（英文原图）</figcaption>
+</figure>
+<p>这种体验总让我觉得自己精神游离，像个行尸走肉一样——尤其是在 Conductor 和 Codex 这类编程应用支持同时跑更多 Agent 之后。我觉得自己没法真正集中注意力，也无法像过去那样对正在做的事情获得同等的深度和理解。这同样让我更难验证生成的结果是否正确。</p>
+<p>在“用户提示词 → Agent 决策 → 代码 → 产品行为”之间，缺少一条清晰、可解释的脉络。这并不意味着我想退回到过去逐行看代码、翻文件的老路。我其实觉得用自然语言来推演想法更轻松、也更高效。我想要的是稳稳航行在代码之上，同时不必牺牲自己对系统如何运作的理解。</p>
+          </section>
+
+          <section class="article-section" id="existing-plan-modes-didnt-feel-collaborative-enough">
+            <h2 class="section-heading"><span class="section-num-badge">02</span><span>现有的计划模式不够有协作感</span></h2>
+<p>当时我觉得，虽然市面上已经有了计划模式，但真正适合做好规划的抽象还没有出现。在从 Claude Code CLI 换到 Conductor、最后又在 Codex 发布后转过去的过程中，我发现自己总是在精心打磨和削减计划，却找不到一个明确的地方来迭代它们。我不得不在聊天里来回沟通，再把计划的片段复制粘贴进新消息里修改（那是在 Codex 推出批注功能之前）。这种复制粘贴的工作流既笨拙又累人，让人很难一边推演想法、一边跟踪当前最新版本的计划。</p>
+<p>我想给计划一个“家”，让它们扎根在整个工作流里——不再是随着对话推进而消失在历史记录中的临时文本块，而是一份鲜活的、持续演化的文档。我想把计划模式变成引导开发的“一等公民原语（first-class primitive）”，原因有这么几点：</p>
+<ul>
+<li>我需要思考清楚到底要做什么。</li>
+<li>我需要确保自己描述得足够精确。</li>
+<li>我需要理解哪些事情已经做完了。</li>
+<li>我需要理解出了问题时，问题出在哪、为什么会出错。</li>
+</ul>
+          </section>
+
+          <section class="article-section" id="building-the-dream">
+            <h2 class="section-heading"><span class="section-num-badge">03</span><span>把理想的工作流做出来</span></h2>
+<p>我构思了自己理想中的工作流，并决定把它编码成一款产品。Nuanced 允许你创建多个线程（thread），每个线程都是一段聊天对话。你可以畅谈你想构建的东西，系统会把其中模糊的地方以及需要你拍板的决策浮出水面，然后你们共同产出一份持久化的计划，再开始实现。接着，Nuanced 会按你的计划去实现，确保生成的代码贴合你的需求。我想要一条端到端的流水线，从意图出发，一路贯穿实现、审查与验证。比起单纯又多了一款编程应用，我更把它看作人类心智的外置义肢（也是给我这个 ADHD 脑袋的辅助工具）：它既用来下达指令，也用来帮我随时掌握全局进展。</p>
+          </section>
+
+          <section class="article-section" id="why-i-was-wrong">
+            <h2 class="section-heading"><span class="section-num-badge">04</span><span>我错在哪里</span></h2>
+<p>与其说我对现有工具的短板或软件开发生命周期（SDLC）演变方向的判断错了，不如说我们的实现没能交出预期的答案。原因有四点：</p>
+<ul>
+<li>我把“规划（planning）”和“计划文档（a plan）”混为一谈了</li>
+<li>模型变得非常强了</li>
+<li>没人愿意读 AI 生成的文本</li>
+<li>我们用一种割裂体验的方式把规划和构建拆开了</li>
+</ul>
+<h3 class="sub-heading" id="planning--plan">规划 ≠ 计划（Planning != Plan）</h3>
+<p>我们学到的第一件事是：我们把“规划”和“计划文档”混为一谈了。它们其实不是一回事。我曾假设，在动手实现之前留出彻底思考的空间是有价值的；我也以为随着项目演进，把这些思考沉淀成一份结构化的大文档同样有价值。但早期用户对那份规格文档（spec）的兴趣小得令人意外。</p>
+<h3 class="sub-heading" id="models-got-really-good">模型变得非常强了</h3>
+<p>随着模型借助上下文和记忆越来越擅长理解大型代码库，它们已经非常精通自行探索仓库并做出合理假设。为了得到一个考虑周全的结果而显式叮嘱它们的必要性，已经大幅萎缩了。</p>
+<p>我最初并没有意识到“模型能力”与“为人类思考设计更好的界面”在某种程度上是存在竞争关系的。但从很多方面看确实如此——因为模型每能可靠地自己做好一个决策，就少了一个必须推到人类面前的决策。</p>
+<h3 class="sub-heading" id="ai-generated-text-is-painful-to-read">AI 生成的文本读起来太痛苦了</h3>
+<p>那份规格文档包含的信息更多了，但并没有带来更多的清晰度。因为我们的规格文档太长了。它们确实记录了重要决策，也装下了很多看似有用的上下文，可问题在于：它们是 AI 生成的。AI 生成的文本在节奏和过度结构化上总有某种特质，读起来非常费劲，连我自己的眼睛都会越看越发直。</p>
+<p>发现这一点后，我们没有果断砍掉规格文档，反而做了一个叫“Spec Tour（规格导览）”的功能来补救。我们心想，与其让人吞下整篇文档，不如让 Spec Tour 带着他们过一遍重点。但那只是在屏幕上硬生生又叠了一层复杂度、多了一堆抢占注意力的文字。如果我们必须先生成一份更短的摘要才能让规格文档变得可用，那保留那份完整文档还有什么意义呢？</p>
+<h3 class="sub-heading" id="we-split-up-a-process-that-needed-to-feel-continuous">我们把本该连贯的过程拆碎了</h3>
+<p>我们的工作流过于线性、过于按部就班了。它大概长这样：</p>
+<blockquote>
+<p>聊天 → 通过回答问题消除歧义 → 生成规格文档 → 审查规格文档 → 修改规格文档 → 批准 → 实现 → 审查代码</p>
+</blockquote>
+<figure class="article-figure">
+  <img src="assets/img/planning-waterfall.png" alt="一名开发者沿着一连串顺序步骤从瀑布跌落：聊天、通过回答问题消除歧义、生成规格文档、审查规格文档、修改规格文档、批准、实现、审查代码。" loading="lazy">
+  <figcaption><span class="fig-tag">FIG 04</span>一名开发者沿着一连串顺序步骤从瀑布跌落：聊天、通过回答问题消除歧义、生成规格文档、审查规格文档、修改规格文档、批准、实现、审查代码。（英文原图）</figcaption>
+</figure>
+<p>真正的思考不是这样发生的，这些阶段之间的切分显得生硬而刻意。通常你只会先理解问题的一部分，动手试一下；最初生成的结果会教会你新东西，这可能会让你改变主意，再换种方式尝试。每一步都会暴露出新的问题。规划与构建是彼此交织、有机涌现的，而不是计划模式——尤其是我们在 Nuanced 里做的那套——所允许的样子。我们的界面强迫用户过早地“完成思考”，好让流程能进入构建阶段。一旦开始实现，想退回到早先基于聊天的推理，感觉就像在工作流里开倒车。掉下瀑布之后，就再也游不回去了。</p>
+<p>看看如今 Codex 的工作方式就会发现，规划和执行之间的边界正在消失，两者坍缩成了一个整体。早些时候，编程 Agent 确实受益于那种由人类主导的工作流：</p>
+<blockquote>
+<p>计划 → 批准 → 执行</p>
+</blockquote>
+<p>那时候，走错方向的代价要高得多。但随着 Agent 越来越擅长理解系统，它们也越来越擅长自主行动并测试自己的工作，还擅长在检查结果之后调整方案。这就催生了另一种循环：</p>
+<blockquote>
+<p>理解 → 行动 → 检查 → 澄清 → 调整 → 再次行动</p>
+</blockquote>
+<p>这个循环内部依然包含着大量的规划，但这些规划未必需要以一份名叫“计划”的文档形式呈现出来。我想我犯下的最大错误，就是把计划做成了一个静态产物，而不是去设计一个能提升人类理解力的过程。</p>
+<figure class="article-figure">
+  <img src="assets/img/linear-vs-iterative-workflow.png" alt="旧的线性工作流从计划走向批准再走向执行，把困惑的人挡在障碍后面。新的迭代工作流在理解、行动、检查、澄清、调整和再次行动之间循环，一名开心的 DJ 开发者居于其中。" loading="lazy">
+  <figcaption><span class="fig-tag">FIG 05</span>旧的线性工作流从计划走向批准再走向执行，把困惑的人挡在障碍后面。新的迭代工作流在理解、行动、检查、澄清、调整和再次行动之间循环，一名开心的 DJ 开发者居于其中。（英文原图）</figcaption>
+</figure>
+          </section>
+
+          <section class="article-section" id="plan-mode-and-build-modes-were-a-strange-separation">
+            <h2 class="section-heading"><span class="section-num-badge">05</span><span>计划模式与构建模式的割裂很奇怪</span></h2>
+<p>Nuanced 里有计划模式和构建模式，用户可以从任一模式开始。计划模式总会产出一份规格文档，而构建模式不会强行生成文档，适合那些不值得写文档的小任务。但把这两种模式分开实在别扭：它要求用户先问自己一个元问题——“这个任务配不配得上先做计划？”——如果配得上，还得记得点按钮或按快捷键切到计划模式。这本来是 AI 凭借它已有的上下文就能替你做出的判断；让用户自己记着该待在哪个模式里，反而徒增了认知负荷。</p>
+<p>意识到这一点后，我觉得自己简直就像那张 midwit 梗图里的人：兜了一大圈才发现，一个只在需要时才做规划、而不是默认强制规划的简单聊天界面，其实已经相当不错了。</p>
+<figure class="article-figure">
+  <img src="assets/img/chat-threads-midwit-meme.png" alt="midwit 钟形曲线梗图：左右两端的人都说“聊天线程挺好用的”，中间的人则说“你需要一个全新的计划界面才能真正思考”。" loading="lazy">
+  <figcaption><span class="fig-tag">FIG 06</span>midwit 钟形曲线梗图：左右两端的人都说“聊天线程挺好用的”，中间的人则说“你需要一个全新的计划界面才能真正思考”。（英文原图）</figcaption>
+</figure>
+          </section>
+
+          <section class="article-section" id="we-still-havent-solved-the-understanding-problem">
+            <h2 class="section-heading"><span class="section-num-badge">06</span><span>“理解”的问题我们依然没解决</span></h2>
+<p>想清楚要构建什么、它为什么重要，以及评估各项决策，依然至关重要。人们需要建立对全局的连贯心智模型，但我认为大段 AI 生成的文字并不是承载这件事的正确界面。在聊天里推演决策显得更直觉，但随着系统不断变化，如何让这份理解始终保持同步，仍然是个悬而未决的问题。</p>
+<p>当你从同时跑五个 Agent 变成同时跑几百个时，这个问题会变得更难。所谓“跟得上”，不可能意味着把每一段对话都读一遍，再逐个改动去追问 AI 为什么要这么改。Agent 需要自己识别出人类注意力能产生最大影响的极少数关键节点，并把足以支撑判断的上下文呈现出来。</p>
+<p>当几百个能力越来越强的 Agent 同时改动同一个系统时，该如何帮人类保持方向感、不至于迷失，我们依然没有答案。但我认为，那个更深层的问题——人类如何理解系统、驾驭复杂的信息层级、并使用强大的工具——是永恒存在的。界面会随着背后的技术不断演进，但“把复杂性变得可理解”的需求永远不会消失。</p>
+<figure class="article-figure">
+  <img src="assets/img/plan-mode-funeral.png" alt="几个人和一个机器人站在墓碑旁悼念，墓碑上写着“Plan Mode, 2025–2026”，周围摆着鲜花、笔记本电脑、清单和花圈。" loading="lazy">
+  <figcaption><span class="fig-tag">FIG 07</span>几个人和一个机器人站在墓碑旁悼念，墓碑上写着“Plan Mode, 2025–2026”，周围摆着鲜花、笔记本电脑、清单和花圈。（英文原图）</figcaption>
+</figure>
+          </section>
+        </article>
+
+        <footer class="article-footer">
+          <div>本文翻译自 Ayman Nadeem 的《<a href="https://www.aymannadeem.com/artificial/intelligence,/developer/tools/2026/09/24/plan-mode-is-dead.html" target="_blank" rel="noopener noreferrer">Plan mode is dead</a>》（2026 年 9 月 24 日）。</div>
+          <div>已迁移自 references/plan-mode-is-dead，原文插图保留英文原图。</div>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="图片放大预览">
+    <button id="lightbox-close" class="lightbox-close" type="button" aria-label="关闭预览">×</button>
+    <img id="lightbox-img" src="" alt="">
+    <div id="lightbox-caption" class="lightbox-caption"></div>
+  </div>
+
+  <script>
+  (() => {
+    const body = document.body;
+    const openBtn = document.getElementById('menu-open-btn');
+    const closeBtn = document.getElementById('menu-close-btn');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    const progressFill = document.getElementById('progress-fill');
+    const progressPct = document.getElementById('progress-pct');
+    const navLinks = Array.from(document.querySelectorAll('.nav-link[data-section]'));
+    const sourceUrl = document.getElementById('copy-source-url')?.dataset.url || '';
+
+    function isMobile() {
+      return window.matchMedia('(max-width: 960px)').matches;
+    }
+
+    function setMenuOpen(open) {
+      if (isMobile()) {
+        body.classList.toggle('sidebar-open', open);
+        openBtn.setAttribute('aria-expanded', String(open));
+      } else {
+        body.classList.toggle('sidebar-collapsed', !open);
+        openBtn.setAttribute('aria-expanded', String(open));
+      }
+    }
+
+    openBtn.addEventListener('click', () => setMenuOpen(true));
+    closeBtn.addEventListener('click', () => setMenuOpen(false));
+    backdrop.addEventListener('click', () => {
+      body.classList.remove('sidebar-open');
+      openBtn.setAttribute('aria-expanded', 'false');
+    });
+
+    navLinks.forEach((link) => {
+      link.addEventListener('click', () => {
+        if (isMobile()) {
+          body.classList.remove('sidebar-open');
+          openBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (lightbox.classList.contains('is-open')) {
+          closeLightbox();
+        } else if (isMobile() && body.classList.contains('sidebar-open')) {
+          body.classList.remove('sidebar-open');
+          openBtn.setAttribute('aria-expanded', 'false');
+        }
+      }
+    });
+
+    // 滚动进度条与 Scroll-spy 高亮
+    const sectionIds = navLinks.map((l) => l.dataset.section);
+    const sectionEls = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
+
+    function updateScrollUI() {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const pct = Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100)));
+      progressFill.style.width = pct + '%';
+      progressPct.textContent = pct + '%';
+
+      let activeId = sectionIds[0];
+      const threshold = scrollTop + 140;
+      for (const el of sectionEls) {
+        const top = el.getBoundingClientRect().top + scrollTop;
+        if (top <= threshold) {
+          activeId = el.id;
+        }
+      }
+      if (scrollTop + window.innerHeight >= document.documentElement.scrollHeight - 40) {
+        activeId = sectionIds[sectionIds.length - 1];
+      }
+
+      navLinks.forEach((link) => {
+        const isMatch = link.dataset.section === activeId;
+        link.classList.toggle('is-active', isMatch);
+        if (isMatch) {
+          link.setAttribute('aria-current', 'true');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+    }
+
+    let ticking = false;
+    window.addEventListener('scroll', () => {
+      if (!ticking) {
+        requestAnimationFrame(() => {
+          updateScrollUI();
+          ticking = false;
+        });
+        ticking = true;
+      }
+    }, { passive: true });
+    updateScrollUI();
+
+    // 复制原文链接按钮
+    const copyUrlBtn = document.getElementById('copy-source-url');
+    if (copyUrlBtn && sourceUrl) {
+      copyUrlBtn.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(sourceUrl);
+          } else {
+            throw new Error('no clipboard');
+          }
+        } catch (err) {
+          const ta = document.createElement('textarea');
+          ta.value = sourceUrl;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        copyUrlBtn.textContent = '已复制';
+        copyUrlBtn.classList.add('is-copied');
+        setTimeout(() => {
+          copyUrlBtn.textContent = '复制链接';
+          copyUrlBtn.classList.remove('is-copied');
+        }, 1600);
+      });
+    }
+
+    // 图片点击放大灯箱
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const lightboxCaption = document.getElementById('lightbox-caption');
+    const lightboxClose = document.getElementById('lightbox-close');
+
+    function openLightbox(img) {
+      lightboxImg.src = img.currentSrc || img.src;
+      lightboxImg.alt = img.alt || '';
+      const fig = img.closest('figure');
+      const cap = fig ? fig.querySelector('figcaption') : null;
+      lightboxCaption.textContent = cap ? cap.textContent : img.alt || '';
+      lightbox.classList.add('is-open');
+      lightbox.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove('is-open');
+      lightbox.setAttribute('aria-hidden', 'true');
+      lightboxImg.src = '';
+      document.body.style.overflow = '';
+    }
+
+    document.querySelectorAll('.article-figure img').forEach((img) => {
+      img.addEventListener('click', () => openLightbox(img));
+    });
+
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox || e.target === lightboxClose) closeLightbox();
+    });
+  })();
+  </script>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const themeBtns = Array.from(document.querySelectorAll('[data-theme-toggle]'));
+      function getEffectiveTheme() {
+        const explicit = root.dataset.theme;
+        if (explicit === 'light' || explicit === 'dark') return explicit;
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      function syncThemeLabels() {
+        const isDark = getEffectiveTheme() === 'dark';
+        const label = isDark ? '切换为浅色模式' : '切换为暗色模式';
+        themeBtns.forEach((btn) => {
+          btn.setAttribute('aria-label', label);
+          btn.setAttribute('title', label);
+          btn.setAttribute('aria-pressed', String(isDark));
+        });
+      }
+      themeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = getEffectiveTheme() === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = next;
+          try { localStorage.setItem('oa-article-theme', next); } catch (_) {}
+          syncThemeLabels();
+        });
+      });
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeLabels);
+      syncThemeLabels();
+    })();
+  </script>
+</body>
+</html>

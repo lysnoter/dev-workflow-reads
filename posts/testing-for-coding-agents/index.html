@@ -1,0 +1,1665 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>面向编程智能体的测试（中文译本）</title>
+  <meta name="description" content="Addy Osmani《Testing for coding agents》完整中文译本，保留封面图、全部 8 张正文配图与 Pangram 原创度检测结果。涵盖类型检查与构建、单元测试、集成测试、端到端测试、基于属性的测试、TLA+ 规范以及使用 Claude Code 构建 E2E 测试套件的 7 步可复制提示词（支持中英切换）。配有左侧章节目录菜单、阅读进度跟踪、文章开头中英文字数统计面板与图片点击放大灯箱。">
+    <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('oa-article-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    /* 暖纸编辑风长文布局：左侧固定章节目录 + 右侧专注阅读栏，开头展示中英文字数统计与作者信息。 */
+    :root {
+      --ground: #f6f3ec;
+      --surface: #fdfcf9;
+      --surface-muted: #eee9de;
+      --surface-code: #1d1c19;
+      --ink: #1b1916;
+      --ink-secondary: #4a453e;
+      --ink-quiet: #696257;
+      --ink-code: #f0ede5;
+      --line: #ded7c9;
+      --line-strong: #c8bfb0;
+      --accent: #c96442;
+      --accent-hover: #b15435;
+      --accent-soft: #f3e4dc;
+      --ok: #266b4e;
+      --ok-soft: #e2efe8;
+      --sidebar-w: 288px;
+      --content-max: 760px;
+      --font-sans: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font-serif: ui-serif, Georgia, "Songti SC", "STSong", "Noto Serif SC", serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --ground: #171614;
+        --surface: #201f1c;
+        --surface-muted: #292723;
+        --surface-code: #12110f;
+        --ink: #ece8df;
+        --ink-secondary: #c7c1b6;
+        --ink-quiet: #9d968a;
+        --ink-code: #ece8df;
+        --line: #34312c;
+        --line-strong: #4a453e;
+        --accent: #e08262;
+        --accent-hover: #eb987b;
+        --accent-soft: #3a2620;
+        --ok: #6cc29b;
+        --ok-soft: #1b3127;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+        --ground: #171614;
+        --surface: #201f1c;
+        --surface-muted: #292723;
+        --surface-code: #12110f;
+        --ink: #ece8df;
+        --ink-secondary: #c7c1b6;
+        --ink-quiet: #9d968a;
+        --ink-code: #ece8df;
+        --line: #34312c;
+        --line-strong: #4a453e;
+        --accent: #e08262;
+        --accent-hover: #eb987b;
+        --accent-soft: #3a2620;
+        --ok: #6cc29b;
+        --ok-soft: #1b3127;
+        color-scheme: dark;
+      }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 28px;
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    a:hover {
+      color: var(--accent-hover);
+      border-bottom-color: var(--accent-hover);
+    }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+
+    /* 整体双栏框架 */
+    .layout {
+      display: flex;
+      min-height: 100dvh;
+    }
+
+    /* 左侧固定目录栏 */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.22s ease;
+    }
+
+    .sidebar-header {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .sidebar-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink-quiet);
+    }
+
+    .sidebar-collapse-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink-quiet);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .sidebar-collapse-btn:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+    }
+
+    .sidebar-doc-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 4px;
+      background: var(--surface-muted);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 0.12s linear;
+    }
+
+    .progress-pct {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-quiet);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 10px 24px;
+    }
+
+    .nav-group-label {
+      padding: 10px 10px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-quiet);
+      letter-spacing: 0.04em;
+    }
+
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border-bottom: none;
+      color: var(--ink-secondary);
+      font-size: 13.5px;
+      line-height: 1.4;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+      border-bottom: none;
+    }
+
+    .nav-link.is-active {
+      background: var(--accent-soft);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .nav-num {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-quiet);
+      margin-top: 2px;
+      min-width: 18px;
+    }
+
+    .nav-link.is-active .nav-num {
+      color: var(--accent);
+    }
+
+    .sidebar-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--ink-quiet);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer a {
+      color: var(--ink-secondary);
+      border-bottom-color: var(--line-strong);
+      word-break: break-all;
+    }
+    .sidebar-footer a:hover {
+      color: var(--accent);
+    }
+
+    /* 桌面端收起菜单状态 */
+    body.sidebar-collapsed .sidebar {
+      transform: translateX(-100%);
+    }
+    body.sidebar-collapsed .main {
+      margin-left: 0;
+    }
+
+    /* 展开菜单浮动按钮 */
+    .menu-toggle-btn {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 99px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+    .menu-toggle-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    body.sidebar-collapsed .menu-toggle-btn {
+      display: inline-flex;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 14, 12, 0.48);
+      z-index: 38;
+    }
+
+    /* 主阅读区 */
+    .main {
+      flex: 1;
+      min-width: 0;
+      margin-left: var(--sidebar-w);
+      padding: 36px 28px 80px;
+      transition: margin-left 0.22s ease;
+    }
+
+    .article-wrap {
+      max-width: var(--content-max);
+      margin: 0 auto;
+    }
+
+    /* 顶部来源标记与标题 */
+    .article-header {
+      margin-bottom: 24px;
+    }
+
+    .source-kicker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 13px;
+      color: var(--ink-quiet);
+      margin-bottom: 14px;
+    }
+
+    .badge-translation {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .article-title {
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 700;
+      line-height: 1.24;
+      letter-spacing: -0.015em;
+      margin: 0 0 10px;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .article-subtitle {
+      font-size: 15px;
+      color: var(--ink-quiet);
+      margin: 0 0 20px;
+      line-height: 1.5;
+    }
+
+    .author-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .author-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .author-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .author-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .author-meta {
+      font-size: 13px;
+      color: var(--ink-quiet);
+      line-height: 1.35;
+    }
+
+    .tweet-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 12.5px;
+      color: var(--ink-quiet);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 开头字数统计面板 */
+    .word-stats {
+      margin: 20px 0 26px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px 16px;
+    }
+
+    .stat-item {
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--ink-quiet);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+    }
+
+    .stat-sub {
+      font-size: 11.5px;
+      color: var(--ink-quiet);
+      margin-top: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 封面图 */
+    .cover-figure {
+      margin: 0 0 32px;
+    }
+
+    .cover-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      cursor: zoom-in;
+    }
+
+    /* 正文排版 */
+    .article-body {
+      font-size: 16.5px;
+      line-height: 1.82;
+      color: var(--ink);
+    }
+
+    .article-body p {
+      margin: 0 0 1.25em;
+    }
+
+    .section-block {
+      margin-top: 48px;
+      padding-top: 32px;
+      border-top: 1px solid var(--line);
+    }
+
+    .section-block:first-of-type {
+      margin-top: 36px;
+    }
+
+    .section-heading {
+      font-family: var(--font-serif);
+      font-size: clamp(21px, 2.8vw, 26px);
+      font-weight: 700;
+      line-height: 1.36;
+      margin: 0 0 18px;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      text-wrap: balance;
+    }
+
+    .sub-heading {
+      font-family: var(--font-serif);
+      font-size: clamp(19px, 2.4vw, 22px);
+      font-weight: 700;
+      line-height: 1.38;
+      margin: 34px 0 14px;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      text-wrap: balance;
+    }
+
+    .section-num-badge {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      font-variant-numeric: tabular-nums;
+      transform: translateY(-2px);
+    }
+
+    /* 列表卡片 */
+    .clean-list {
+      margin: 18px 0 22px;
+      padding: 16px 20px 16px 38px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 15.8px;
+      line-height: 1.7;
+    }
+
+    .clean-list li::marker {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* 引用与契约强调条 */
+    .callout-quote {
+      margin: 18px 0 22px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      font-size: 15.8px;
+      line-height: 1.74;
+      color: var(--ink);
+    }
+
+    .callout-quote p {
+      margin: 0;
+    }
+
+    /* 图片与图注 */
+    .article-figure {
+      margin: 22px 0 26px;
+    }
+
+    .article-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: #141412;
+      cursor: zoom-in;
+      transition: border-color 0.15s ease;
+    }
+
+    .article-figure img:hover {
+      border-color: var(--accent);
+    }
+
+    .article-figure figcaption {
+      margin-top: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-quiet);
+      text-align: center;
+    }
+
+    /* 内联代码 */
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      padding: 0.12em 0.4em;
+      border-radius: 4px;
+      background: var(--surface-muted);
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    /* 可复制提示词卡片（支持中英切换） */
+    .prompt-card {
+      margin: 18px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .snippet-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-quiet);
+      font-size: 12px;
+    }
+
+    .snippet-title {
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .snippet-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 1px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-quiet);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .lang-btn.is-active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .copy-btn.is-copied {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .prompt-steps {
+      margin: 0;
+      padding: 16px 20px 16px 40px;
+      font-size: 15px;
+      line-height: 1.72;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .prompt-steps[hidden] {
+      display: none;
+    }
+
+    .prompt-steps.is-en {
+      font-family: var(--font-serif);
+      color: var(--ink-secondary);
+      font-size: 15px;
+    }
+
+    .prompt-steps li::marker {
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+
+    /* 结语原创度检测卡片 */
+    .pangram-card {
+      margin: 28px 0 20px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 440px;
+    }
+
+    .pangram-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-quiet);
+    }
+
+    .pangram-img-wrap {
+      background: #fff;
+      border-radius: var(--radius-sm);
+      padding: 6px;
+      border: 1px solid var(--line);
+    }
+
+    .pangram-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      cursor: zoom-in;
+    }
+
+    .article-footer {
+      margin-top: 44px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--ink-quiet);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+
+    /* 图片放大预览灯箱 */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(12, 11, 10, 0.9);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+
+    .lightbox.is-open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 84vh;
+      width: auto;
+      height: auto;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      cursor: default;
+      background: #141412;
+    }
+
+    .lightbox-caption {
+      margin-top: 12px;
+      color: #dfd9cf;
+      font-size: 13.5px;
+      max-width: 820px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 50%;
+      background: rgba(30, 28, 25, 0.85);
+      color: #fff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .lightbox-close:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* 响应式：窄屏与移动端 */
+    @media (max-width: 960px) {
+      .sidebar {
+        transform: translateX(-100%);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+      }
+      body.sidebar-open .sidebar {
+        transform: translateX(0);
+      }
+      body.sidebar-open .sidebar-backdrop {
+        display: block;
+      }
+      .main {
+        margin-left: 0;
+        padding: 64px 18px 64px;
+      }
+      .menu-toggle-btn {
+        display: inline-flex;
+      }
+      .word-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .kicker-sep {
+        display: none;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .main {
+        padding: 62px 16px 56px;
+      }
+      .word-stats {
+        padding: 12px 14px;
+        gap: 10px 12px;
+      }
+      .stat-value {
+        font-size: 16px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .sidebar, .main, .progress-fill, a, .copy-btn { transition: none; }
+    }
+  
+    /* 浅色 / 暗色模式切换按钮与悬浮工具条（open-artifacts-article-style 对齐） */
+    .sidebar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink-quiet);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .theme-toggle-btn:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+    .icon-sun { display: none; }
+    .icon-moon { display: block; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .icon-sun { display: block; }
+      :root:not([data-theme="light"]) .icon-moon { display: none; }
+    }
+    :root[data-theme="dark"] .icon-sun { display: block; }
+    :root[data-theme="dark"] .icon-moon { display: none; }
+
+    .floating-controls {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    body.sidebar-collapsed .floating-controls {
+      display: inline-flex;
+    }
+    .floating-controls .menu-toggle-btn {
+      position: static;
+      display: inline-flex;
+    }
+    .floating-theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 1px solid var(--line-strong);
+      border-radius: 99px;
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .floating-theme-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    @media (max-width: 960px) {
+      .floating-controls {
+        display: inline-flex;
+      }
+    }
+  </style>
+
+  <style id="site-back-nav-style">
+    .site-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--line, #ded7c9);
+      background: var(--ground, #f6f3ec);
+      color: var(--ink-secondary, #4a453e);
+      font-family: var(--font-sans, system-ui, sans-serif);
+      font-size: 12.5px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .site-back-link:hover {
+      border-color: var(--accent, #c96442);
+      color: var(--accent, #c96442);
+      background: var(--accent-soft, #f3e4dc);
+      text-decoration: none;
+    }
+    .floating-home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--line, #ded7c9);
+      background: var(--surface, #fdfcf9);
+      color: var(--ink-secondary, #4a453e);
+      font-family: var(--font-sans, system-ui, sans-serif);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .floating-home-link:hover {
+      border-color: var(--accent, #c96442);
+      color: var(--accent, #c96442);
+      background: var(--accent-soft, #f3e4dc);
+      text-decoration: none;
+    }
+    .site-back-fallback {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      z-index: 900;
+    }
+  </style>
+</head>
+<body>
+  <div class="floating-controls">
+    <a class="floating-home-link" href="../../" aria-label="返回文章目录" title="返回 Claude Code 工程实践译文集"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>首页</span></a>
+    <button id="menu-open-btn" class="menu-toggle-btn" type="button" aria-label="打开目录菜单" aria-controls="sidebar-nav" aria-expanded="true">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <span>目录</span>
+  </button>
+    <button class="floating-theme-btn" type="button" data-theme-toggle aria-label="切换浅色或暗色模式" title="切换浅色 / 暗色模式">
+      <svg class="icon-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+      </svg>
+      <svg class="icon-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="8" r="2.8" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </div>
+  <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <aside id="sidebar-nav" class="sidebar" aria-label="文章章节导航">
+      <div class="sidebar-header">
+        <a class="site-back-link" href="../../" title="返回 Claude Code 工程实践译文集"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回文章目录</span></a>
+        <div class="sidebar-brand-row">
+          <span class="sidebar-label">章节目录</span>
+          <div class="sidebar-actions">
+            <button class="theme-toggle-btn" type="button" data-theme-toggle aria-label="切换浅色或暗色模式" title="切换浅色 / 暗色模式">
+              <svg class="icon-moon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              </svg>
+              <svg class="icon-sun" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="8" cy="8" r="2.8" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <button id="menu-close-btn" class="sidebar-collapse-btn" type="button" title="收起菜单" aria-label="收起菜单">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          </div>
+        </div>
+        <p class="sidebar-doc-title">面向编程智能体的测试</p>
+        <div class="progress-wrap" aria-label="阅读进度">
+          <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+          <span id="progress-pct" class="progress-pct">0%</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul class="nav-list">
+          <li><a class="nav-link is-active" href="#intro" data-section="intro"><span class="nav-num">序</span><span>引言：为什么验证如此重要</span></a></li>
+        </ul>
+        <div class="nav-group-label">测试层次与验证方法</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="#checks" data-section="checks"><span class="nav-num">01</span><span>智能体需要什么样的检查</span></a></li>
+          <li><a class="nav-link" href="#unit" data-section="unit"><span class="nav-num">02</span><span>单元测试</span></a></li>
+          <li><a class="nav-link" href="#integration" data-section="integration"><span class="nav-num">03</span><span>集成测试</span></a></li>
+          <li><a class="nav-link" href="#e2e" data-section="e2e"><span class="nav-num">04</span><span>端到端测试</span></a></li>
+          <li><a class="nav-link" href="#property" data-section="property"><span class="nav-num">05</span><span>基于属性的测试</span></a></li>
+          <li><a class="nav-link" href="#tla" data-section="tla"><span class="nav-num">06</span><span>TLA+ 规范</span></a></li>
+        </ul>
+        <div class="nav-group-label">实践与收尾</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="#build-e2e" data-section="build-e2e"><span class="nav-num">实</span><span>用 Claude Code 构建 E2E</span></a></li>
+          <li><a class="nav-link" href="#conclusion" data-section="conclusion"><span class="nav-num">终</span><span>结语：测试决定委派边界</span></a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div>译自 Addy Osmani · X Article</div>
+        <div><a href="https://x.com/addyosmani/status/2133821323004760171" target="_blank" rel="noopener noreferrer">查看 X 原文</a></div>
+      </div>
+    </aside>
+
+    <main id="main-content" class="main">
+      <div class="article-wrap">
+        <header id="intro" class="article-header">
+          <div class="source-kicker">
+            <span class="badge-translation">中文译本</span>
+            <span>原文发表于 2026-12-18</span>
+            <span class="kicker-sep" aria-hidden="true">·</span>
+            <a href="https://x.com/addyosmani/status/2133821323004760171" target="_blank" rel="noopener noreferrer">x.com/addyosmani/status/2133821323004760171</a>
+          </div>
+
+          <h1 class="article-title">面向编程智能体的测试</h1>
+          <p class="article-subtitle">Testing for coding agents — 从静态检查、单元与集成测试到端到端、属性测试与 TLA+ 规范的分层验证指南</p>
+
+          <div class="author-bar">
+            <div class="author-info">
+              <img class="author-avatar" src="assets/avatar.jpg" alt="Addy Osmani 头像" width="42" height="42">
+              <div>
+                <div class="author-name">Addy Osmani <span style="font-weight:400;color:var(--ink-quiet)">@addyosmani</span></div>
+                <div class="author-meta">Claude Code @anthropicai</div>
+              </div>
+            </div>
+            <div class="tweet-metrics" aria-label="原文互动数据">
+              <span>43.8 万浏览</span>
+              <span>6,259 收藏</span>
+              <span>2,966 点赞</span>
+              <span>328 转发</span>
+              <span>178 回复</span>
+            </div>
+          </div>
+
+          <section id="word-stats" class="word-stats" aria-label="字数与阅读统计">
+            <div class="stat-item">
+              <div class="stat-label">中文译文字数</div>
+              <div class="stat-value" id="stat-zh-count">--</div>
+              <div class="stat-sub" id="stat-zh-chars">-- 非空字符</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">英文原文词数</div>
+              <div class="stat-value">2,510 词</div>
+              <div class="stat-sub">13,781 字符（正文）</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">预计阅读时长</div>
+              <div class="stat-value" id="stat-read-time">--</div>
+              <div class="stat-sub">按 400 字/分钟估算</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">内容构成</div>
+              <div class="stat-value">6 层测试体系</div>
+              <div class="stat-sub" id="stat-assets-summary">8 张配图 · 1 段模板</div>
+            </div>
+          </section>
+        </header>
+
+        <figure class="cover-figure">
+          <img src="assets/cover.jpg" alt="文章封面图：Testing for coding agents，右侧展示六层测试金字塔（types/lint/build、unit、integration、end-to-end 高亮、property-based、TLA+）" width="3000" height="1200">
+        </figure>
+
+        <article id="article-body" class="article-body">
+          <p>提升智能体表现最有效的方法，是给它一种检查自身工作成果的方式，这样它就能自我纠错。你能够自动运行的验证越多，能放心交给智能体的任务就越大。下面我会谈谈，我认为不同类型的测试在智能体编程（agentic coding）中各自扮演什么角色。</p>
+
+          <figure class="article-figure">
+            <img src="assets/img_2133786379511582720.jpg" alt="测试金字塔总览图：从下至上依次为 types, lint, build（不运行代码即捕获错误）、unit（用已知输入输出测试孤立单元）、integration（测试独立模块能否协同工作）、end-to-end（高亮，在运行中的应用里测试完整用户流程）、property-based（验证规则在大量自动生成输入下始终成立）、TLA+（检查系统设计中所有可能的步骤顺序）" width="3200" height="1800">
+            <figcaption>面向编程智能体的六层测试金字塔总览（从底层快速静态检查到顶层形式化模型检测）。</figcaption>
+          </figure>
+
+          <p>没有验证检查时，智能体只要觉得代码「看起来没问题」就会停下来。结果你得自己去发现 Bug、描述 Bug，再等它重试一轮。而有了验证检查后，智能体就能亲眼看到检查失败、读懂报错信息，在你根本还没介入之前就自行重试修复。</p>
+
+          <p>你同时使用的智能体越多，这一点就越关键。一次仔细审查一个 diff 或许还能做到，但同时审查十个绝对不可能。Claude Code 团队约 90% 的代码都是由 Claude 编写的。没有验证闭环时，你一次最多只能跑一两个 Claude；而有了验证闭环，你就能同时跑几十个。</p>
+
+          <!-- Section 1: What an agent needs from a check -->
+          <section id="checks" class="section-block">
+            <h2 class="section-heading"><span class="section-num-badge">01</span><span>智能体需要什么样的检查</span></h2>
+
+            <p>要让智能体真正具备验证能力，你得确保它能靠自己独立运行这些检查：</p>
+
+            <ul class="clean-list">
+              <li><strong>一步即可运行</strong>（无需手动登录或手动启动某个服务）。</li>
+              <li><strong>通过或失败的结果必须清晰明确</strong>（无需智能体再去揣摩输出含义）。</li>
+              <li><strong>失败时必须提供有用的信息</strong>（「Expected total $40, got $45」远比单纯一句「Test failed」有用得多）。</li>
+              <li><strong>必须具有确定性</strong>（不能是时好时坏的不稳定测试，以免智能体靠反复重跑蒙混过关）。</li>
+              <li><strong>必须足够快，以便多次运行</strong>（跑一次要一小时的测试，最后只会在收尾时才跑一次）。</li>
+            </ul>
+
+            <p>类型检查器、Linter 和构建命令天生就满足以上所有条件，所以请先把它们打开。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2133789020425764864.jpg" alt="types, lint, build 图示：展示 const sum: number = &quot;45&quot; 在运行 0 行代码前即被类型检查器报错 Type 'string' is not assignable to type 'number'" width="3200" height="1800">
+              <figcaption>类型检查、Lint 与构建可在运行 0 行代码之前就拦截低级错误。</figcaption>
+            </figure>
+
+            <p>它们能捕获大量小问题，但无法判断整个应用是否正确。那是测试的职责，而且不同类型的测试会捕获不同层面的问题。</p>
+          </section>
+
+          <!-- Section 2: Unit and integration tests -->
+          <section id="unit" class="section-block">
+            <h2 class="section-heading"><span class="section-num-badge">02</span><span>单元测试与集成测试</span></h2>
+
+            <p>单元测试（unit tests）检查的是代码里的微小片段——即便你测了很多，也不代表整个应用能正常工作。如果代码和测试都是由智能体写的，它很容易在同一个方向上同时写错。</p>
+
+            <p>举个例子，你让智能体实现「订单超过 $100 打九折」。智能体可能会把这句话理解成「$100 或以上」，于是写出计算 <code>total &gt;= 100</code> 的代码，再写一条测试来确认 $100 的订单会触发折扣。测试的确通过了，但它只证明了代码是按照智能体「以为你想要」的方式运行的。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2133787841205555200.jpg" alt="unit tests 图示：向 applyDiscount() 传入已知输入 $101 并检查输出是否为 $90.90" width="3200" height="1800">
+              <figcaption>单元测试通过给单个函数传入已知输入来校验其输出。</figcaption>
+            </figure>
+
+            <p>要提升智能体编写的单元测试质量，可以直接给它具体的输入和输出。下面这句话只有一行，没有任何猜测空间：</p>
+
+            <div class="callout-quote">
+              <p>「$100 的订单应付 $100，$101 的订单应付 $90.90。」</p>
+            </div>
+
+            <p>同时，让智能体先写测试，亲眼看到它失败。如果一条测试从来没有失败过，你根本不知道它到底有没有在检查任何东西。至于修 Bug，则在动手修复前先让它写出复现测试——这样你才能确信，确实是这次修复让测试通过的。</p>
+
+            <h3 id="integration" class="sub-heading"><span class="section-num-badge">03</span><span>集成测试</span></h3>
+
+            <p>单元测试非常擅长提供快速反馈，但仅靠它们还远远不够。</p>
+
+            <p>集成测试（integration tests）检查的是各个模块能否协同工作，比如你的 API 和数据库之间。它能发现那些「单独看哪一边都不算错」的问题：例如代码里改了字段名但迁移脚本里没改、日期按一个时区写入却按另一个时区读取，或者 API 返回了 <code>null</code> 而调用方期待的是一个空列表。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2133788151064023040.jpg" alt="integration tests 图示：检查 cart、payments 与 database 等独立模块之间如何正确交换数据" width="3200" height="1800">
+              <figcaption>集成测试校验购物车、支付服务与数据库之间的协作与数据交换。</figcaption>
+            </figure>
+
+            <p>只要条件允许，就在集成测试中使用真实服务。例如，容器里的真实 Postgres 实例能捕获无效查询或缺失的约束，而 mock 出来的数据库则做不到。</p>
+
+            <p>对于你无法控制的外部服务（比如支付服务商）再进行 mock；但如果对方提供了测试模式，尽量使用测试模式。</p>
+          </section>
+
+          <!-- Section 4: End-to-end tests -->
+          <section id="e2e" class="section-block">
+            <h2 class="section-heading"><span class="section-num-badge">04</span><span>端到端测试</span></h2>
+
+            <p>端到端测试（end-to-end tests）会像真实用户一样走完你的应用。如果你做的是电商业务，一条典型的用户旅程就是：找到商品、加入购物车并完成支付。你与智能体之间的端到端测试契约是：</p>
+
+            <div class="callout-quote">
+              <p><strong>不要改动测试，只管让它通过。</strong></p>
+            </div>
+
+            <p>智能体在这种测试上更难「作弊」，因为它并不属于实现本身。智能体可以把购物车彻底重写、换一套状态管理库、重构 API，只要测试仍能得到同样的结果——用户确实能买到商品——就算过关。正因如此，端到端测试非常适合用来交办大型变更：你只需约定好「用户应该能做到什么」，具体怎么实现全权交给智能体。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2133788393037512704.jpg" alt="end-to-end tests 图示：模拟用户从首次点击（find a product → add to cart → pay）直到订单确认（Order confirmed）的完整流程" width="3200" height="1800">
+              <figcaption>端到端测试跟随用户从第一次点击一路走到订单确认。</figcaption>
+            </figure>
+
+            <p>当然，更难作弊不代表完全不可能。智能体随时可能直接硬编码返回值，或者给测试账号写特判逻辑。在多个关键节点同时验证能缓解这个问题，例如：既验证支付后的确认页总价是否正确，也验证该订单是否真的出现在历史订单列表里。</p>
+
+            <p>不过，你只能知道自己测过的那些旅程是否正常，所以先从最重要的开始。一个很好的挑选标准是问自己：「哪些功能挂了会让你半夜愿意被叫醒去修？」注册、登录和下单通常都在名单上，而修改头像通常不在。接着再补上这些旅程可能出错的分支，比如支付失败，或购物车里的商品突然缺货。</p>
+
+            <p>端到端测试比单元测试慢，而它们之所以经常不稳定（flaky），很大一部分原因是投入不够。预置种子数据、可靠的选择器、封闭隔离的环境以及并行执行，都能起到极大的改善作用。</p>
+
+            <p><strong>预置种子数据（Seeded data）</strong>意味着每个测试都从一个已知状态出发——每条测试都应拥有独立的用户和数据，不依赖上一条测试。<strong>可靠的选择器（Reliable selectors）</strong>像真实用户一样通过文本标签去定位「Add to cart」按钮，这样改个 CSS 不会把测试弄挂。<strong>封闭隔离的环境（Hermetic environment）</strong>意味着测试不依赖任何外部状态，把应用、数据库和所需 mock 全都跑在本地。<strong>并行执行</strong>只有在不存在共享数据的前提下才可行，所以务必先做好数据初始化与隔离。</p>
+
+            <p>另一个常见的不稳定来源是「等待」。人为硬编码等待两秒，在慢机器上太短，在快机器上又浪费时间；正确的做法是等待某个具体信号出现，比如确认消息。不稳定测试应当被当成真正的 Bug 来修——团队很快就会学会无视一套经常乱挂的测试，而智能体更是分不清哪次是偶发抖动、哪次是货真价实的 Bug。</p>
+          </section>
+
+          <!-- Section 5: Property-based tests -->
+          <section id="property" class="section-block">
+            <h2 class="section-heading"><span class="section-num-badge">05</span><span>基于属性的测试</span></h2>
+
+            <p>基于属性的测试（property-based tests）同样非常出色——你不用逐条手写测试用例，而是直接写下「永远应该成立的规则」（例如购物车总价永远不能小于零），再交给 <code>fast-check</code> 或 <code>Hypothesis</code> 自动生成大量用例去检验。智能体更难为了「凑过测试」而硬写代码，因为它根本不知道接下来会遇到什么输入。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2133788608582836225.jpg" alt="property-based 图示：规则 total >= 0, for every cart，在大量自动生成的输入点阵中找出反例并精简为最小失败用例：no items, 1¢ coupon → total = -1¢" width="3200" height="1800">
+              <figcaption>属性测试工具会将失败的输入自动缩减为最简单的反例用例。</figcaption>
+            </figure>
+
+            <p>以购物车为例，它会自动尝试「空购物车 + 优惠券」或「优惠券面额大于订单金额」之类的场景，根本不用你费心去想。一旦测试失败，它还会把反例自动缩减到最简单的情况，比如「0 件商品、1 美分优惠券」，你可以直接把这个最小反例交给智能体去修。</p>
+
+            <p>提炼「属性」是基于属性测试里最难的部分。下面这几种模式最常见：</p>
+
+            <ul class="clean-list">
+              <li><strong>往返一致性（Round trips）</strong>：把数据保存再读取回来，应当得到与原来完全相同的结果。</li>
+              <li><strong>边界条件（Boundaries）</strong>：总价永远不为负，库存永远不为负。</li>
+              <li><strong>幂等性（Idempotence）</strong>：执行两次和执行一次效果完全相同。例如，同一个 webhook 被处理两次，结果应与处理一次一致。</li>
+              <li><strong>等价一致性（Consistency）</strong>：经过优化的快速实现，应当和已知正确的慢速参考实现产出完全一致的结果。</li>
+            </ul>
+
+            <p>单靠一条属性往往不够用——毕竟，一个永远返回 0 的购物车总价函数同样「永远不会小于零」。你得给它配上另一条属性来互相约束，比如「在没有使用优惠券时，总价必须等于每件商品单价乘以数量之和」。你可以让智能体帮忙提出候选属性，但最终决定哪些属性真正适用于你的应用的，还是你自己。定价、权限、解析和日期处理，都是最值得优先寻找属性的地方。</p>
+          </section>
+
+          <!-- Section 6: TLA+ specs -->
+          <section id="tla" class="section-block">
+            <h2 class="section-heading"><span class="section-num-badge">06</span><span>TLA+ 规范</span></h2>
+
+            <p>TLA+ 规范用于设计并发、队列和分布式协议。你把系统设计写下来，模型检测器（model checker）就会遍历各种可能的事件执行顺序，专门找出那些会把设计搞崩的序列——而且这一切甚至在你写下第一行代码之前就能完成。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2133788800354861056.jpg" alt="TLA+ 图示：从 start 出发探索所有可能的状态转移路径，找出通向 bad state（异常状态）的事件序列" width="3200" height="1800">
+              <figcaption>TLA+ 会穷举每一条可能路径，并定位通向异常状态（bad state）的序列。</figcaption>
+            </figure>
+
+            <p>想象一个任务队列：worker 领取任务、执行任务、然后标记为完成。如果某个 worker 挂了，它持有的领取租约（claim）最终会过期，任务会被另一个 worker 接走。听起来没问题，但如果第一个 worker 其实只是还没执行完呢？等它完成后，客户就被重复扣费了。这种问题用常规测试极难捕获，因为它只在特定的执行顺序下才会触发。</p>
+
+            <p>模型检测器会穷举模型中所有可能的顺序。一旦发现故障，它会直接给你一套复现该故障的事件序列，你就能据此调整设计——比如给每次领取分配一个编号，并让扣费步骤拒绝旧编号的请求——然后重新运行检测器，验证问题是否已经修复。</p>
+
+            <p>你依然需要测试代码本身。模型检测器检查的是抽象设计，通常会简化规模（比如只模拟 3 个 worker 和 2 个任务）。它并不知道你的代码是否真的忠实实现了这套设计，但你可以把同一套规则翻译进代码里，写成基于属性的测试或断言。</p>
+
+            <p>手写 TLA+ 既昂贵又繁琐，但智能体非常擅长编写和维护形式化规范，因此现在维护它们容易多了。不过你仍需核对规范表达的确实是你的本意：仔细通读里面的规则（通常只有寥寥几行），让智能体用自然语言再解释一遍；接着让它故意破坏设计，确认检测器真的会报错。如果它没报错，那就说明你实际验证的东西和你想的并不一样。</p>
+
+            <p>大多数应用可能用不上 TLA+。但如果你的系统里有多个组件同时修改同一份状态，而且一旦出错代价高昂——比如支付、锁机制、重试逻辑或设备同步——那就非常值得一试。</p>
+          </section>
+
+          <!-- Section 7: Building an e2e suite with Claude Code -->
+          <section id="build-e2e" class="section-block">
+            <h2 class="section-heading"><span class="section-num-badge">实</span><span>用 Claude Code 构建端到端测试套件</span></h2>
+
+            <p>如果你手头还没有一套完善的端到端测试套件，可以让 Claude Code 帮你搭起来。可以使用下面这套工作流 / 提示词：</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制工作流 / 提示词（7 步搭建 E2E 测试套件）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <ol class="prompt-steps is-zh">
+                <li>基于代码库识别出关键的用户旅程</li>
+                <li>帮我逐条核对这份清单</li>
+                <li>搭建测试框架（Playwright 是一个很好的默认选择）</li>
+                <li>使用预置种子数据和一条单行命令，先跑通其中一条用户旅程</li>
+                <li>补齐其余用户旅程——逐条编写测试并让它跑通</li>
+                <li>让测试在真实浏览器中运行——确保它像真实用户一样定位元素（例如通过按钮的文本标签）</li>
+                <li>把测试命令写进 CLAUDE.md——然后编写两个 hooks：一个阻止智能体未经询问就改动测试，另一个确保测试命令一定会被执行</li>
+              </ol>
+              <ol class="prompt-steps is-en" hidden>
+                <li>Identify the critical user journeys based on the codebase</li>
+                <li>Help me check the list</li>
+                <li>Set up the test framework (Playwright is a good default choice)</li>
+                <li>Make one of the user journeys pass using seeded data and a one-line command</li>
+                <li>Add the rest of the journeys – write each test one by one and make it pass</li>
+                <li>Make it run on a real browser – make sure it finds things the way a user would, like a button by its label</li>
+                <li>Put the test command in CLAUDE.md – then write a hook that stops the agent from changing tests without asking, and another that makes sure the test command gets run</li>
+              </ol>
+            </div>
+
+            <p>核对清单是最关键的一步，因为后面所有工作都建立在它之上。代码能告诉你应用「能做什么」，却告诉不了你业务「最在乎什么」。所以请反复打磨这份用户旅程清单，确保重要的全部在内、不关键的剔除在外。同时确认每条旅程的预期行为本身是正确的（而不是把现有 Bug 当成预期），必要时直接修复。</p>
+
+            <p>第一条旅程要选一个足够复杂、能贯穿系统大部分模块的流程，比如结账下单。这样就能一次性把登录、种子数据和第三方服务的处理全都解决掉。务必仔细通读这条测试代码，因为后面的所有测试都会照着它的模式来写。如果新写的测试挂了，在让 Claude 改动任何东西之前，先问它「到底是测试错了，还是应用错了」——你很可能会发现真实的 Bug！测试通过后，再故意把对应功能弄坏一次，确保这条测试真的会失败。</p>
+
+            <p><code>CLAUDE.md</code> 提供的是给 Claude 看的指令，但指令终究有可能被跳过；而 hook 是由 Claude Code 自动执行的脚本。等到测试套件搭建完毕后，再把这两个 hooks 打开——否则第一个 hook 会在你每新增一条测试时都打断你。</p>
+
+            <p>使用这两个 hooks 时有几点很重要。第一个用于保护测试的 hook，只对 Claude 的文件编辑工具生效，你依然可能通过像 <code>sed</code> 这样的 shell 命令改写测试文件。为了避免出问题，请在 CI 工作流里运行测试套件，并规定凡是改动了 <code>e2e</code> 目录的 PR 都必须经过人工审查。第二个 hook 会在 Claude 每次完成一轮执行时自动运行测试命令；如果完整的端到端测试套件太慢、不适合每次交互都全量跑一遍，可以考虑只跑最核心的几条流程，其余交给 CI 工作流。</p>
+          </section>
+
+          <!-- Conclusion -->
+          <section id="conclusion" class="section-block">
+            <h2 class="section-heading"><span class="section-num-badge">终</span><span>测试套件决定了你能委派多少工作</span></h2>
+
+            <p>优秀的工程实践，就是通过写好测试，让自己敢于做出改动。</p>
+
+            <p>工程团队往往能靠直觉掩盖测试套件薄弱的事实。团队里总会有人记得「不能碰日期处理代码，否则计费会挂」，或者「发版前必须手动测一下某个页面」。但智能体基本做不到这一点，它只能依赖代码仓库和收到的提示词来工作。所以，一条只存在于某个人脑子里的规则，基本等于不存在。</p>
+
+            <p>每次当你发现「这里本来会测一下、但其实没测」的时候，就把它转化为一条测试用例。你只需要解释这一次，它就会沉淀为一个智能体和新团队成员永远都知道的事实。</p>
+
+            <p>当关键路径都有你信得过的测试兜底时，你就可以放心把大改动交给智能体，只需验收结果是否正常。如果还没有，那就保持改动足够小、老老实实阅读 diff——或者先让智能体把测试写出来。</p>
+
+            <p>有些判断依然必须由你亲自来做。测试套件告诉不了你某个功能值不值得做、UI/UX 看起来对不对，也告诉不了你这段代码一年后还好不好维护。代码安全性同样需要你去评估。测试套件主要覆盖的，还是预期的用户流程。</p>
+
+            <p>如果你不知道从何下手，就挑一条你不想被改坏的关键用户旅程，先让它能通过一条命令跑通。</p>
+
+            <p><strong>测试套件的质量，决定了你能安全地把多少工作委派给智能体；而且，你同样可以借助智能体去补写那些缺失的测试。</strong></p>
+
+            <figure class="pangram-card">
+              <div class="pangram-label">原文附注：Pangram 原创度检测结果</div>
+              <div class="pangram-img-wrap">
+                <img src="assets/img_2133781494737080320.png" alt="Pangram 检测结果：Human-Written（AI 4%、AI-assisted 0%、Human 96%），表明本文绝大部分内容由人工撰写" width="852" height="292">
+              </div>
+            </figure>
+          </section>
+        </article>
+
+        <footer class="article-footer">
+          <span>译自 Addy Osmani · <em>Testing for coding agents</em>（2026-12-18）</span>
+          <span><a href="https://x.com/addyosmani/status/2133821323004760171" target="_blank" rel="noopener noreferrer">查看 X 原文</a></span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- 图片放大灯箱 -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="图片放大预览">
+    <button id="lightbox-close" class="lightbox-close" type="button" aria-label="关闭预览">×</button>
+    <img id="lightbox-img" src="" alt="">
+    <p id="lightbox-caption" class="lightbox-caption"></p>
+  </div>
+
+  <script>
+    (function () {
+      const body = document.body;
+      const openBtn = document.getElementById('menu-open-btn');
+      const closeBtn = document.getElementById('menu-close-btn');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const navLinks = Array.from(document.querySelectorAll('.nav-link[data-section]'));
+      const progressFill = document.getElementById('progress-fill');
+      const progressPct = document.getElementById('progress-pct');
+
+      const isMobile = () => window.matchMedia('(max-width: 960px)').matches;
+
+      openBtn.setAttribute('aria-expanded', String(!isMobile()));
+      window.addEventListener('resize', () => {
+        const expanded = isMobile()
+          ? body.classList.contains('sidebar-open')
+          : !body.classList.contains('sidebar-collapsed');
+        openBtn.setAttribute('aria-expanded', String(expanded));
+      });
+
+      function setMenuOpen(open) {
+        if (isMobile()) {
+          body.classList.toggle('sidebar-open', open);
+          openBtn.setAttribute('aria-expanded', String(open));
+        } else {
+          body.classList.toggle('sidebar-collapsed', !open);
+          openBtn.setAttribute('aria-expanded', String(open));
+        }
+      }
+
+      openBtn.addEventListener('click', () => setMenuOpen(true));
+      closeBtn.addEventListener('click', () => setMenuOpen(false));
+      backdrop.addEventListener('click', () => {
+        body.classList.remove('sidebar-open');
+        openBtn.setAttribute('aria-expanded', 'false');
+      });
+
+      // 移动端点击目录项后自动关闭抽屉
+      navLinks.forEach((link) => {
+        link.addEventListener('click', () => {
+          if (isMobile()) {
+            body.classList.remove('sidebar-open');
+            openBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      });
+
+      // 动态统计字数（中文汉字 + 英文/数字词元）与预计阅读时长
+      function computeWordStats() {
+        const article = document.getElementById('article-body');
+        if (!article) return;
+
+        // 克隆节点并移除 UI 控件、图注与隐藏的英文对照文本，只统计中文译文实际阅读内容
+        const clone = article.cloneNode(true);
+        clone.querySelectorAll('.snippet-bar, [hidden], figcaption, .pangram-label').forEach((el) => el.remove());
+
+        const text = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+        const cjkMatches = text.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || [];
+        const latinWords = text.match(/[A-Za-z0-9_./+-]+/g) || [];
+        const totalWordUnits = cjkMatches.length + latinWords.length;
+        const totalChars = text.replace(/\s/g, '').length;
+        const minutes = Math.max(1, Math.round(totalWordUnits / 400));
+
+        const imgs = document.querySelectorAll('.article-figure img, .pangram-card img').length;
+        const prompts = document.querySelectorAll('.prompt-card').length;
+
+        const zhCountEl = document.getElementById('stat-zh-count');
+        const zhCharsEl = document.getElementById('stat-zh-chars');
+        const readTimeEl = document.getElementById('stat-read-time');
+        const assetsEl = document.getElementById('stat-assets-summary');
+
+        if (zhCountEl) zhCountEl.textContent = totalWordUnits.toLocaleString('zh-CN') + ' 字';
+        if (zhCharsEl) zhCharsEl.textContent = totalChars.toLocaleString('zh-CN') + ' 非空字符';
+        if (readTimeEl) readTimeEl.textContent = '约 ' + minutes + ' 分钟';
+        if (assetsEl) assetsEl.textContent = imgs + ' 张配图 · ' + prompts + ' 段模板';
+      }
+
+      computeWordStats();
+
+      // 滚动进度条与当前章节高亮（Scroll-spy）
+      const sectionIds = navLinks.map((l) => l.dataset.section);
+      const sectionEls = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
+
+      function updateScrollUI() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const pct = Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100)));
+        progressFill.style.width = pct + '%';
+        progressPct.textContent = pct + '%';
+
+        // 按元素在文档中的绝对位置匹配当前章节（兼容嵌套在 section 内的 h3#integration）
+        let activeId = sectionIds[0];
+        const threshold = scrollTop + 140;
+        for (const el of sectionEls) {
+          const top = el.getBoundingClientRect().top + scrollTop;
+          if (top <= threshold) {
+            activeId = el.id;
+          } else {
+            break;
+          }
+        }
+        if (scrollTop + window.innerHeight >= document.documentElement.scrollHeight - 40) {
+          activeId = sectionIds[sectionIds.length - 1];
+        }
+
+        navLinks.forEach((link) => {
+          const isMatch = link.dataset.section === activeId;
+          link.classList.toggle('is-active', isMatch);
+          if (isMatch) {
+            link.setAttribute('aria-current', 'true');
+          } else {
+            link.removeAttribute('aria-current');
+          }
+        });
+      }
+
+      let ticking = false;
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          requestAnimationFrame(() => {
+            updateScrollUI();
+            ticking = false;
+          });
+          ticking = true;
+        }
+      }, { passive: true });
+      updateScrollUI();
+
+      // 提示词卡片：中 / 英切换
+      document.querySelectorAll('[data-prompt-card]').forEach((card) => {
+        const buttons = card.querySelectorAll('.lang-btn');
+        const zhEl = card.querySelector('.is-zh');
+        const enEl = card.querySelector('.is-en');
+        buttons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const lang = btn.dataset.lang;
+            buttons.forEach((b) => b.classList.toggle('is-active', b === btn));
+            if (zhEl && enEl) {
+              zhEl.hidden = lang !== 'zh';
+              enEl.hidden = lang !== 'en';
+            }
+          });
+        });
+      });
+
+      // 一键复制提示词
+      async function copyText(text, btn) {
+        const origLabel = btn.dataset.origLabel || btn.textContent;
+        btn.dataset.origLabel = origLabel;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            throw new Error('clipboard unavailable');
+          }
+          btn.textContent = '已复制';
+          btn.classList.add('is-copied');
+        } catch (err) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            btn.textContent = '已复制';
+            btn.classList.add('is-copied');
+          } catch (fallbackErr) {
+            btn.textContent = '请手动复制';
+          }
+        }
+        setTimeout(() => {
+          btn.textContent = origLabel;
+          btn.classList.remove('is-copied');
+        }, 1600);
+      }
+
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const card = btn.closest('[data-prompt-card]');
+          if (!card) return;
+          const visible = card.querySelector('.prompt-steps:not([hidden])');
+          if (!visible) return;
+          const items = Array.from(visible.querySelectorAll('li')).map((li, i) => (i + 1) + '. ' + (li.textContent || '').trim());
+          copyText(items.join('\n'), btn);
+        });
+      });
+
+      // 图片放大预览灯箱
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxCaption = document.getElementById('lightbox-caption');
+      const lightboxClose = document.getElementById('lightbox-close');
+
+      function openLightbox(img) {
+        lightboxImg.src = img.currentSrc || img.src;
+        lightboxImg.alt = img.alt || '';
+        const fig = img.closest('figure');
+        const cap = fig ? fig.querySelector('figcaption') : null;
+        lightboxCaption.textContent = cap ? cap.textContent : img.alt || '';
+        lightbox.classList.add('is-open');
+        lightbox.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove('is-open');
+        lightbox.setAttribute('aria-hidden', 'true');
+        lightboxImg.src = '';
+        document.body.style.overflow = '';
+      }
+
+      document.querySelectorAll('.cover-figure img, .article-figure img, .pangram-card img').forEach((img) => {
+        img.addEventListener('click', () => openLightbox(img));
+      });
+
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox || e.target === lightboxClose) closeLightbox();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && lightbox.classList.contains('is-open')) {
+          closeLightbox();
+        }
+      });
+    })();
+  </script>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const themeBtns = Array.from(document.querySelectorAll('[data-theme-toggle]'));
+      function getEffectiveTheme() {
+        const explicit = root.dataset.theme;
+        if (explicit === 'light' || explicit === 'dark') return explicit;
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      function syncThemeLabels() {
+        const isDark = getEffectiveTheme() === 'dark';
+        const label = isDark ? '切换为浅色模式' : '切换为暗色模式';
+        themeBtns.forEach((btn) => {
+          btn.setAttribute('aria-label', label);
+          btn.setAttribute('title', label);
+          btn.setAttribute('aria-pressed', String(isDark));
+        });
+      }
+      themeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = getEffectiveTheme() === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = next;
+          try { localStorage.setItem('oa-article-theme', next); } catch (_) {}
+          syncThemeLabels();
+        });
+      });
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeLabels);
+      syncThemeLabels();
+    })();
+  </script>
+</body>
+</html>

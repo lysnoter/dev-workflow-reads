@@ -1,0 +1,1862 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Using Claude Code：HTML 出人意料的威力（中文译本）</title>
+  <meta name="description" content="Claude Code 团队成员 Thariq Shihipar 分享为什么以及如何在日常开发中使用 HTML 取代 Markdown 作为 Claude Code 的输出格式，以获得更高的信息密度、更强的可读性、更便捷的分享与双向交互体验。含完整中文译文、9 张原版配图、双语可复制 Prompt 卡片、浅暗双模式与左侧目录导航。">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('oa-article-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    /* ==========================================================================
+       open-artifacts-article-style · 暖纸编辑风长文基准样式（冻结核心 Token 与布局）
+       请原样保留下方 CSS，不要修改基础色板、排版尺度与双栏结构。
+       ========================================================================== */
+    :root {
+      --ground: #f6f3ec;
+      --surface: #fdfcf9;
+      --surface-muted: #eee9de;
+      --surface-code: #1d1c19;
+      --ink: #1b1916;
+      --ink-secondary: #4a453e;
+      --ink-quiet: #696257;
+      --ink-code: #f0ede5;
+      --line: #ded7c9;
+      --line-strong: #c8bfb0;
+      --accent: #c96442;
+      --accent-hover: #b15435;
+      --accent-soft: #f3e4dc;
+      --ok: #266b4e;
+      --ok-soft: #e2efe8;
+
+      --sidebar-w: 288px;
+      --content-max: 760px;
+      --font-sans: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font-serif: ui-serif, Georgia, "Songti SC", "STSong", "Noto Serif SC", serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --ground: #171614;
+        --surface: #201f1c;
+        --surface-muted: #292723;
+        --surface-code: #12110f;
+        --ink: #ece8df;
+        --ink-secondary: #c7c1b6;
+        --ink-quiet: #9d968a;
+        --ink-code: #ece8df;
+        --line: #34312c;
+        --line-strong: #4a453e;
+        --accent: #e08262;
+        --accent-hover: #eb987b;
+        --accent-soft: #3a2620;
+        --ok: #6cc29b;
+        --ok-soft: #1b3127;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --ground: #171614;
+      --surface: #201f1c;
+      --surface-muted: #292723;
+      --surface-code: #12110f;
+      --ink: #ece8df;
+      --ink-secondary: #c7c1b6;
+      --ink-quiet: #9d968a;
+      --ink-code: #ece8df;
+      --line: #34312c;
+      --line-strong: #4a453e;
+      --accent: #e08262;
+      --accent-hover: #eb987b;
+      --accent-soft: #3a2620;
+      --ok: #6cc29b;
+      --ok-soft: #1b3127;
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 28px;
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.78;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    a:hover {
+      color: var(--accent-hover);
+      border-bottom-color: var(--accent-hover);
+    }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+
+    /* 整体双栏框架（桌面端侧边栏默认展开） */
+    .layout {
+      display: flex;
+      min-height: 100dvh;
+    }
+
+    /* 左侧固定目录菜单 */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.22s ease;
+    }
+
+    .sidebar-header {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .sidebar-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink-quiet);
+    }
+
+    .sidebar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sidebar-collapse-btn,
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink-quiet);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .sidebar-collapse-btn:hover,
+    .theme-toggle-btn:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+
+    /* 浅色/暗色图标切换：浅色显示月亮（切暗色），暗色显示太阳（切浅色） */
+    .icon-sun { display: none; }
+    .icon-moon { display: block; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .icon-sun { display: block; }
+      :root:not([data-theme="light"]) .icon-moon { display: none; }
+    }
+    :root[data-theme="dark"] .icon-sun { display: block; }
+    :root[data-theme="dark"] .icon-moon { display: none; }
+
+    .sidebar-doc-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.42;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 4px;
+      background: var(--surface-muted);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 0.12s linear;
+    }
+
+    .progress-pct {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-quiet);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 10px 24px;
+    }
+
+    .nav-group-label {
+      padding: 6px 10px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-quiet);
+      letter-spacing: 0.04em;
+    }
+
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-sublist {
+      list-style: none;
+      margin: 2px 0 6px 26px;
+      padding: 0 0 0 10px;
+      border-left: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border-bottom: none;
+      color: var(--ink-secondary);
+      font-size: 13px;
+      line-height: 1.4;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-link.is-sub {
+      padding: 3px 8px;
+      font-size: 12px;
+      color: var(--ink-quiet);
+    }
+
+    .nav-link:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+      border-bottom: none;
+    }
+
+    .nav-link.is-active {
+      background: var(--accent-soft);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .nav-num {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-quiet);
+      margin-top: 2px;
+      min-width: 18px;
+    }
+
+    .nav-link.is-active .nav-num {
+      color: var(--accent);
+    }
+
+    .sidebar-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--ink-quiet);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sidebar-footer a {
+      color: var(--ink-secondary);
+      border-bottom-color: var(--line-strong);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sidebar-footer a:hover {
+      color: var(--accent);
+    }
+
+    .copy-mini-btn {
+      flex-shrink: 0;
+      border: 1px solid var(--line-strong);
+      background: var(--ground);
+      color: var(--ink-secondary);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .copy-mini-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .copy-mini-btn.is-copied {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    /* 桌面端收起菜单状态 */
+    body.sidebar-collapsed .sidebar {
+      transform: translateX(-100%);
+    }
+    body.sidebar-collapsed .main {
+      margin-left: 0;
+    }
+
+    /* 收起态与移动端左上角悬浮工具条（展开目录 + 浅/暗切换） */
+    .floating-controls {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    body.sidebar-collapsed .floating-controls {
+      display: inline-flex;
+    }
+
+    .menu-toggle-btn,
+    .floating-theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      border: 1px solid var(--line-strong);
+      border-radius: 99px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .menu-toggle-btn {
+      padding: 0 12px;
+    }
+    .floating-theme-btn {
+      width: 36px;
+      padding: 0;
+    }
+    .menu-toggle-btn:hover,
+    .floating-theme-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 14, 12, 0.48);
+      z-index: 38;
+    }
+
+    /* 主阅读区 */
+    .main {
+      flex: 1;
+      min-width: 0;
+      margin-left: var(--sidebar-w);
+      padding: 40px 28px 88px;
+      transition: margin-left 0.22s ease;
+    }
+
+    .article-wrap {
+      max-width: var(--content-max);
+      margin: 0 auto;
+    }
+
+    /* 顶部来源标记与标题 */
+    .article-header {
+      margin-bottom: 24px;
+    }
+
+    .source-kicker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 13px;
+      color: var(--ink-quiet);
+      margin-bottom: 16px;
+    }
+
+    .badge-translation,
+    .badge-accent {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge-cat {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--line-strong);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+    }
+
+    .article-title {
+      font-family: var(--font-serif);
+      font-size: clamp(25px, 4.4vw, 39px);
+      font-weight: 700;
+      line-height: 1.26;
+      letter-spacing: -0.015em;
+      margin: 0 0 10px;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .article-en-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-style: italic;
+      color: var(--ink-quiet);
+      margin: 0 0 18px;
+      line-height: 1.45;
+    }
+
+    .article-standfirst {
+      font-size: 17.5px;
+      line-height: 1.72;
+      color: var(--ink-secondary);
+      margin: 0 0 22px;
+      padding-left: 16px;
+      border-left: 3px solid var(--accent);
+    }
+
+    .meta-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px 16px;
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .meta-cell {
+      min-width: 0;
+    }
+
+    .meta-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-quiet);
+      margin-bottom: 2px;
+    }
+
+    .meta-value {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.38;
+    }
+
+    /* 开头字数统计面板 */
+    .word-stats {
+      margin: 20px 0 32px;
+      padding: 16px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px 16px;
+    }
+
+    .stat-item {
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--ink-quiet);
+      margin-bottom: 3px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+    }
+
+    .stat-value.is-compact {
+      font-size: 15.5px;
+      line-height: 1.5;
+    }
+
+    .stat-sub {
+      font-size: 11.5px;
+      color: var(--ink-quiet);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.35;
+    }
+
+    /* 正文排版 */
+    .article-body {
+      font-size: 16.5px;
+      line-height: 1.84;
+      color: var(--ink);
+    }
+
+    .article-body p {
+      margin: 0 0 1.28em;
+    }
+
+    .article-body ul,
+    .article-body ol {
+      margin: 0.4em 0 1.4em;
+      padding-left: 1.5em;
+    }
+
+    .article-body li {
+      margin-bottom: 0.58em;
+      line-height: 1.76;
+    }
+
+    .article-body li strong {
+      color: var(--ink);
+    }
+
+    .article-body blockquote,
+    .callout-quote {
+      margin: 18px 0 22px;
+      padding: 13px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      color: var(--ink-secondary);
+      font-size: 15.5px;
+      line-height: 1.72;
+    }
+
+    .article-body blockquote p:last-child,
+    .callout-quote p:last-child {
+      margin-bottom: 0;
+    }
+
+    .note-box {
+      margin: 18px 0;
+      padding: 13px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      line-height: 1.72;
+      color: var(--ink-secondary);
+    }
+
+    .note-line {
+      font-size: 14px;
+      color: var(--ink-quiet);
+      font-style: italic;
+    }
+
+    .ending-rule {
+      margin: 36px 0 22px;
+      border: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .lead-in {
+      margin-bottom: 24px;
+    }
+
+    .article-section {
+      margin-top: 48px;
+      padding-top: 30px;
+      border-top: 1px solid var(--line);
+    }
+
+    .section-heading {
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 2.8vw, 27px);
+      font-weight: 700;
+      line-height: 1.34;
+      margin: 0 0 18px;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      text-wrap: balance;
+    }
+
+    .section-num-badge {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      font-variant-numeric: tabular-nums;
+      transform: translateY(-2px);
+    }
+
+    .sub-heading {
+      font-family: var(--font-serif);
+      font-size: clamp(18.5px, 2.2vw, 21px);
+      font-weight: 700;
+      line-height: 1.38;
+      margin: 34px 0 14px;
+      color: var(--ink);
+      padding-top: 6px;
+    }
+
+    /* 内联代码 */
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.87em;
+      padding: 0.14em 0.42em;
+      border-radius: 4px;
+      background: var(--surface-muted);
+      color: var(--ink);
+      word-break: break-word;
+      border: 1px solid color-mix(in srgb, var(--line-strong) 45%, transparent);
+    }
+
+    /* 可复制代码块与 Prompt 卡片 */
+    .code-card {
+      margin: 18px 0 22px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-code);
+    }
+
+    .prompt-card {
+      margin: 18px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .snippet-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 14px;
+      font-size: 12px;
+    }
+
+    .code-card .snippet-bar {
+      background: rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: #b7b0a4;
+      font-family: var(--font-mono);
+    }
+
+    .prompt-card .snippet-bar {
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-quiet);
+    }
+
+    .snippet-title {
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .snippet-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .code-card .copy-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #e6e0d5;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .copy-btn.is-copied {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .code-card .copy-btn.is-copied {
+      background: #1f3c2f;
+      border-color: #6cc29b;
+      color: #8ee0ba;
+    }
+
+    .code-card pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--ink-code);
+    }
+
+    .code-card pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      border: none;
+      font-size: inherit;
+    }
+
+    .prompt-text {
+      margin: 0;
+      padding: 14px 18px;
+      font-size: 15px;
+      line-height: 1.72;
+      color: var(--ink);
+      white-space: pre-line;
+    }
+
+    /* 表格 */
+    .table-wrap {
+      margin: 22px 0 26px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      line-height: 1.62;
+      min-width: 520px;
+    }
+
+    .data-table caption {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .data-table thead th {
+      text-align: left;
+      padding: 11px 16px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-quiet);
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--line-strong);
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .data-table tbody th,
+    .data-table tbody td {
+      padding: 12px 16px;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-secondary);
+      text-align: left;
+    }
+
+    .data-table tbody th {
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .data-table tbody tr:last-child th,
+    .data-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* 图表卡片与配图/视频容器 */
+    .diagram-card {
+      margin: 24px 0 28px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 22px 20px 18px;
+      overflow-x: auto;
+    }
+
+    .diagram-card svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .article-figure,
+    .video-figure {
+      margin: 26px 0 30px;
+    }
+
+    .article-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      cursor: zoom-in;
+      transition: border-color 0.15s ease;
+    }
+
+    .article-figure img:hover {
+      border-color: var(--accent);
+    }
+
+    .video-figure video {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line-strong);
+      background: #111;
+    }
+
+    .article-figure figcaption,
+    .video-figure figcaption {
+      margin-top: 8px;
+      padding: 4px 6px 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink-quiet);
+      text-align: center;
+    }
+
+    .fig-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-right: 6px;
+      text-transform: uppercase;
+    }
+
+    /* 页脚 */
+    .article-footer {
+      margin-top: 48px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--ink-quiet);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px 18px;
+    }
+
+    /* 图片放大灯箱 */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(12, 11, 10, 0.9);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+
+    .lightbox.is-open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 82vh;
+      width: auto;
+      height: auto;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      cursor: default;
+      background: #f5f2eb;
+    }
+
+    .lightbox-caption {
+      margin-top: 14px;
+      color: #dfd9cf;
+      font-size: 13.5px;
+      max-width: 820px;
+      text-align: center;
+      line-height: 1.55;
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 50%;
+      background: rgba(30, 28, 25, 0.85);
+      color: #fff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .lightbox-close:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* 响应式：窄屏与移动端 */
+    @media (max-width: 960px) {
+      .sidebar {
+        transform: translateX(-100%);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+      }
+      body.sidebar-open .sidebar {
+        transform: translateX(0);
+      }
+      body.sidebar-open .sidebar-backdrop {
+        display: block;
+      }
+      .main {
+        margin-left: 0;
+        padding: 66px 20px 64px;
+      }
+      .floating-controls {
+        display: inline-flex;
+      }
+      .meta-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .word-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .main {
+        padding: 64px 16px 56px;
+      }
+      .word-stats {
+        padding: 13px 14px;
+        gap: 10px 12px;
+      }
+      .stat-value {
+        font-size: 16.5px;
+      }
+      .article-standfirst {
+        font-size: 16px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .sidebar, .main, .progress-fill, a, .copy-mini-btn, .copy-btn { transition: none; }
+    }
+  
+
+    /* 按需扩展组件 §8.1：Prompt 卡片中 / 英双语切换 */
+    .lang-switch { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 1px; }
+    .lang-btn { border: none; background: transparent; color: var(--ink-quiet); font-size: 11.5px; font-weight: 500; padding: 2px 7px; border-radius: 4px; cursor: pointer; }
+    .lang-btn.is-active { background: var(--accent); color: #fff; }
+    .prompt-text[hidden] { display: none; }
+    .prompt-text.is-en { font-family: var(--font-mono); font-size: 13.5px; line-height: 1.65; color: var(--ink-secondary); }
+    .sub-label { font-size: 13px; font-weight: 600; color: var(--ink-quiet); letter-spacing: 0.03em; margin: 22px 0 8px; }
+  </style>
+
+  <style id="site-back-nav-style">
+    .site-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--line, #ded7c9);
+      background: var(--ground, #f6f3ec);
+      color: var(--ink-secondary, #4a453e);
+      font-family: var(--font-sans, system-ui, sans-serif);
+      font-size: 12.5px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .site-back-link:hover {
+      border-color: var(--accent, #c96442);
+      color: var(--accent, #c96442);
+      background: var(--accent-soft, #f3e4dc);
+      text-decoration: none;
+    }
+    .floating-home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--line, #ded7c9);
+      background: var(--surface, #fdfcf9);
+      color: var(--ink-secondary, #4a453e);
+      font-family: var(--font-sans, system-ui, sans-serif);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .floating-home-link:hover {
+      border-color: var(--accent, #c96442);
+      color: var(--accent, #c96442);
+      background: var(--accent-soft, #f3e4dc);
+      text-decoration: none;
+    }
+    .site-back-fallback {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      z-index: 900;
+    }
+  </style>
+</head>
+<body>
+  <!-- 收起态与移动端悬浮工具条 -->
+  <div class="floating-controls">
+    <a class="floating-home-link" href="../../" aria-label="返回文章目录" title="返回 Claude Code 工程实践译文集"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>首页</span></a>
+    <button id="menu-open-btn" class="menu-toggle-btn" type="button" aria-label="打开目录菜单" aria-controls="sidebar-nav" aria-expanded="true">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <span>目录</span>
+    </button>
+    <button class="floating-theme-btn" type="button" data-theme-toggle aria-label="切换浅色或暗色模式" title="切换浅色 / 暗色模式">
+      <svg class="icon-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+      </svg>
+      <svg class="icon-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="8" r="2.8" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </div>
+
+  <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <!-- 左侧固定目录（桌面端默认展开，支持手动收起） -->
+    <aside id="sidebar-nav" class="sidebar" aria-label="文章目录导航">
+      <div class="sidebar-header">
+        <a class="site-back-link" href="../../" title="返回 Claude Code 工程实践译文集"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回文章目录</span></a>
+        <div class="sidebar-brand-row">
+          <span class="sidebar-label">文章目录</span>
+          <div class="sidebar-actions">
+            <button class="theme-toggle-btn" type="button" data-theme-toggle aria-label="切换浅色或暗色模式" title="切换浅色 / 暗色模式">
+              <svg class="icon-moon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              </svg>
+              <svg class="icon-sun" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="8" cy="8" r="2.8" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <button id="menu-close-btn" class="sidebar-collapse-btn" type="button" title="收起目录" aria-label="收起目录">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p class="sidebar-doc-title">HTML 出人意料的威力</p>
+        <div class="progress-wrap" aria-label="阅读进度">
+          <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+          <span id="progress-pct" class="progress-pct">0%</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul class="nav-list">
+          <li><a class="nav-link is-active" href="#sec-intro" data-section="sec-intro"><span class="nav-num">序</span><span>引言</span></a></li>
+          <li>
+            <a class="nav-link" href="#sec-1" data-section="sec-1"><span class="nav-num">01</span><span>为什么用 HTML？</span></a>
+            <ul class="nav-sublist">
+              <li><a class="nav-link is-sub" href="#sec-1-1" data-section="sec-1-1"><span>信息密度</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-1-2" data-section="sec-1-2"><span>视觉清晰度与易读性</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-1-3" data-section="sec-1-3"><span>易于分享</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-1-4" data-section="sec-1-4"><span>双向交互</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-1-5" data-section="sec-1-5"><span>数据摄入能力</span></a></li>
+            </ul>
+          </li>
+          <li><a class="nav-link" href="#sec-2" data-section="sec-2"><span class="nav-num">02</span><span>如何开始</span></a></li>
+          <li>
+            <a class="nav-link" href="#sec-3" data-section="sec-3"><span class="nav-num">03</span><span>使用场景</span></a>
+            <ul class="nav-sublist">
+              <li><a class="nav-link is-sub" href="#sec-3-1" data-section="sec-3-1"><span>规格文档、规划与探索</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-3-2" data-section="sec-3-2"><span>代码审查与理解</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-3-3" data-section="sec-3-3"><span>设计与原型</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-3-4" data-section="sec-3-4"><span>报告、研究与学习</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-3-5" data-section="sec-3-5"><span>定制化编辑界面</span></a></li>
+            </ul>
+          </li>
+          <li>
+            <a class="nav-link" href="#sec-4" data-section="sec-4"><span class="nav-num">04</span><span>常见问题</span></a>
+            <ul class="nav-sublist">
+              <li><a class="nav-link is-sub" href="#sec-4-1" data-section="sec-4-1"><span>这样会不会效率更低？</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-4-2" data-section="sec-4-2"><span>什么时候还用 Markdown？</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-4-3" data-section="sec-4-3"><span>如何取代规划流程？</span></a></li>
+            </ul>
+          </li>
+          <li><a class="nav-link" href="#sec-5" data-section="sec-5"><span class="nav-num">05</span><span>始终留在协作回路中</span></a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-row">
+          <a href="https://claude.dev/blog/using-claude-code-the-unreasonable-effectiveness-of-html/" target="_blank" rel="noopener noreferrer">claude.dev 原文</a>
+          <button id="copy-source-url" class="copy-mini-btn" type="button" data-url="https://claude.dev/blog/using-claude-code-the-unreasonable-effectiveness-of-html/">复制链接</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 主阅读区 -->
+    <main class="main">
+      <div class="article-wrap">
+        <header class="article-header">
+          <div class="source-kicker">
+            <span class="badge-translation">中文译本</span>
+            <span class="badge-cat">Playbooks</span>
+            <span>原文出自 <a href="https://claude.dev/blog/using-claude-code-the-unreasonable-effectiveness-of-html/" target="_blank" rel="noopener noreferrer">claude.dev</a></span>
+          </div>
+          <h1 class="article-title">Using Claude Code：HTML 出人意料的威力</h1>
+          <p class="article-en-title">Using Claude Code: The unreasonable effectiveness of HTML</p>
+          <p class="article-standfirst">Claude Code 团队成员为什么以及如何用 HTML 取代 Markdown，让产出更丰富、更易读，也更容易分享。</p>
+
+          <div class="meta-bar">
+            <div class="meta-cell">
+              <div class="meta-label">AUTHOR</div>
+              <div class="meta-value">Thariq Shihipar</div>
+            </div>
+            <div class="meta-cell">
+              <div class="meta-label">PUBLISHED</div>
+              <div class="meta-value">2026-05-20</div>
+            </div>
+            <div class="meta-cell">
+              <div class="meta-label">SOURCE</div>
+              <div class="meta-value">claude.dev Blog</div>
+            </div>
+            <div class="meta-cell">
+              <div class="meta-label">SCOPE</div>
+              <div class="meta-value">全译 · 保留 9 张原图</div>
+            </div>
+          </div>
+        </header>
+
+        <!-- 中英文字数统计面板 -->
+        <section class="word-stats" aria-label="中英文字数统计">
+          <div class="stat-item">
+            <div class="stat-label">中文字数（译文）</div>
+            <div class="stat-value">3,583 字</div>
+            <div class="stat-sub">不含图注与英文对照</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">英文词数（原文）</div>
+            <div class="stat-value">2,176 words</div>
+            <div class="stat-sub">英中比约 1 : 1.65</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">预计阅读时间</div>
+            <div class="stat-value">约 9 分钟</div>
+            <div class="stat-sub">原文标注 9 分钟</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">配图与结构</div>
+            <div class="stat-value is-compact">5 节 · 9 图 · 8 Prompt</div>
+            <div class="stat-sub">点击图片可放大查看</div>
+          </div>
+        </section>
+
+        <!-- 正文内容 -->
+        <article class="article-body">
+
+          <div id="sec-intro" class="lead-in">
+            <p>Markdown 已成为 Agent 与人类沟通的主流文件格式。它简单、便携、具备一定的富文本能力，而且易于编辑。Claude 甚至已经非常擅长在 Markdown 文件里用 ASCII 字符画出图表。</p>
+            <p>但随着 Agent 变得越来越强大，我发现 Markdown 正逐渐成为一种越来越受限的格式。具体来说：一旦 Markdown 文件超过一百行，我就很难读进去；我希望能让 Claude 生成更丰富的可视化内容、色彩与图表；我也希望能更方便地把这些产出分享给别人。</p>
+            <p>同时，我也越来越少亲手编辑这些文件，而是把它们当作规格文档（specs）和参考资料来使用。即便真的需要修改，我通常也是发提示词让 Claude 去改——这就让 Markdown 最大的优势之一不复存在了。</p>
+            <p>于是，我开始转而偏好用 HTML 作为输出格式，取代 Markdown，而且也越来越多地看到 Claude Code 团队里的其他同事在采用同样的方式。在这篇文章里，我将分享我们团队为什么、以及如何使用 HTML，让 Claude Code 的产出更丰富、更易读。如果你想边看边试，也可以直接拿这些针对常见场景的 <a href="https://thariqs.github.io/html-effectiveness/#code-review" target="_blank" rel="noopener noreferrer">HTML 文件模板</a>上手。</p>
+          </div>
+
+          <section id="sec-1" class="article-section">
+            <h2 class="section-heading">
+              <span class="section-num-badge">01</span>
+              <span>为什么用 HTML？</span>
+            </h2>
+            <p>在我如今使用 Claude Code 处理的各类工作里，有几个方面让 HTML 比 Markdown 更合适——尤其是涉及以下需求或场景的任务：</p>
+
+            <h3 id="sec-1-1" class="sub-heading">信息密度</h3>
+            <figure class="article-figure">
+              <img src="assets/fig-01-info-density.png" alt="单个 HTML 文件可以承载的八种信息：表格、设计、插画、代码、交互、工作流、空间布局与图片。" loading="lazy">
+              <figcaption><span class="fig-tag">配图</span>单个 HTML 文件可承载的八种信息类型（点击可放大查看）</figcaption>
+            </figure>
+            <p>相比 Markdown，HTML 能传递丰富得多的信息。它当然也能呈现标题和基本排版这类简单的文档结构，但同时还能表达各式各样的其他信息，比如：</p>
+            <ul>
+              <li>用 <code>&lt;table&gt;</code> 呈现表格数据</li>
+              <li>用 CSS 表达设计信息</li>
+              <li>用 SVG 绘制插画与图形</li>
+              <li>用 <code>&lt;script&gt;</code> 标签承载代码片段</li>
+              <li>用 HTML 元素结合 JavaScript 与 CSS 实现交互</li>
+              <li>用 SVG 和 HTML 展示工作流</li>
+              <li>用绝对定位和画布呈现空间布局数据</li>
+              <li>用图片标签嵌入图像</li>
+            </ul>
+            <p>在我看来，只要是 Claude 能读懂的信息，几乎没有哪一种不能用 HTML 高效地表达出来。这让 HTML 成为一种非常高效的方式：既便于模型向你传达深入的信息，也便于你去审阅这些内容。</p>
+            <p>我发现，如果不能使用 HTML，模型在 Markdown 里往往不得不采取一些低效的办法，比如画 ASCII 图，或者——我最“喜欢”的——用 Unicode 字符来凑合模拟颜色。</p>
+            <figure class="article-figure">
+              <img src="assets/fig-02-ascii-colors.png" alt="在 Markdown 代码块中以 ASCII 渲染的调色板：十六进制色号旁边用不同明暗的字符块充当色块。" loading="lazy">
+              <figcaption><span class="fig-tag">FIG A</span>当只有 Markdown 可选时，一套调色板只能长这样。</figcaption>
+            </figure>
+
+            <h3 id="sec-1-2" class="sub-heading">视觉清晰度与易读性</h3>
+            <figure class="article-figure">
+              <img src="assets/fig-03-md-vs-html.png" alt="同一份支付服务规格文档的两种形态。Markdown 版本是一份 240 行、只能从头滚到尾的标题与段落；HTML 版本则是一个包含 Overview、API 和 Rollout 标签页、延迟目标提示卡片、分地区流量图表以及待定问题清单的页面。" loading="lazy">
+              <figcaption><span class="fig-tag">配图</span>同一份支付服务 Spec：Markdown（240 行长滚动文本）与 HTML（标签页、图表与卡片）的阅读体验对比</figcaption>
+            </figure>
+            <p>随着 Claude 有能力应对越来越复杂的任务，它写出的规格文档和计划也越来越庞大。我发现，超过 100 行的 Markdown 文件我自己往往都懒得读完，更别提让团队里其他同事去读了。</p>
+            <p>但 HTML 文档就容易读得多，因为 Claude 可以在视觉上把结构组织得更适合浏览，用标签页、插画和链接来引导导航。它甚至可以做成移动端响应式布局，让你在不同屏幕尺寸下都能获得合适的阅读体验。</p>
+
+            <h3 id="sec-1-3" class="sub-heading">易于分享</h3>
+            <p>Markdown 文件相当不方便分享，因为大多数浏览器并不会原生把它们渲染得很好看。你往往不得不把它们作为附件塞进邮件或消息里发出去。</p>
+            <p>而只要把 HTML 文件上传上去，你就可以<a href="https://claude.com/resources/articles/artifacts-in-claude-code" target="_blank" rel="noopener noreferrer">轻松分享一个链接</a>。同事无论身在何处都能直接打开，也方便随时引用。</p>
+            <p>如果你的规格文档、报告或 PR 说明是 HTML 格式，别人真正点开读完它的概率要高得多。</p>
+
+            <h3 id="sec-1-4" class="sub-heading">双向交互</h3>
+            <figure class="article-figure">
+              <img src="assets/fig-04-interactive-button.png" alt="一个名为 checkout-button.html 的页面，包含悬停动画时长、缩放比例和阴影模糊的滑块、弹性缓动开关以及“Copy as prompt”按钮；复制出的参数被粘贴回 Claude Code，用于更新 CheckoutButton.tsx。" loading="lazy">
+              <figcaption><span class="fig-tag">配图</span>双向交互示例：在 HTML 里调好动画参数，点击「Copy as prompt」粘贴回 Claude Code 更新组件代码</figcaption>
+            </figure>
+            <p>HTML 还能让你<a href="https://x.com/trq212/status/2017024445244924382" target="_blank" rel="noopener noreferrer">与文档本身进行交互</a>。比如，你可以要求它加上滑块或旋钮来调节设计参数，或者让你改动算法里的不同选项，实时看看效果变化。你还可以让它提供一个按钮，把这些调整一键复制成 Prompt，直接粘贴回 Claude Code。</p>
+            <p>在合适的场景下，这相当于为你手头正在解决的具体问题，量身定制了一套专属的编辑环境。</p>
+
+            <h3 id="sec-1-5" class="sub-heading">数据摄入能力</h3>
+            <p>相比用 Claude.ai 或 <a href="https://claude.com/product/design" target="_blank" rel="noopener noreferrer">Claude Design</a>，用 Claude Code 来生成 HTML 文件最大的一个优势在于：Claude Code 能够摄入的海量上下文。举个例子，在写这篇文章时，我让 Claude Code 遍历我的代码目录，找出我生成过的所有 HTML 文件，把它们分组归类，然后做成一个 HTML 文件，为每一种类型配上示意图。你在本文里看到的这些图，就是这么直接生成的。</p>
+            <p>除了文件系统之外，Claude Code 还能通过你的 MCP（比如 Slack、Linear 等）、你的浏览器（借助 <a href="https://claude.com/claude-in-chrome" target="_blank" rel="noopener noreferrer">Claude in Chrome</a>），以及你的 git 历史记录来获取更多上下文。</p>
+          </section>
+
+          <section id="sec-2" class="article-section">
+            <h2 class="section-heading">
+              <span class="section-num-badge">02</span>
+              <span>如何开始</span>
+            </h2>
+            <p>有一点值得一提：你不需要做什么特别的配置，就能让 Claude 生成这样的 HTML。你只需要在提示词里直接说“<em>做一个 HTML 文件</em>”（“make an HTML file”）或“<em>做一个 HTML artifact</em>”（“make an HTML artifact”）就行。关键在于想清楚：你希望这个 artifact 做什么、你打算怎么使用它。时间长了，把高频重复的模式<a href="https://claude.dev/blog/lessons-from-building-claude-code-how-we-use-skills/" target="_blank" rel="noopener noreferrer">沉淀成一个 Skill</a> 可能会很有价值，但一开始直接从零用提示词让它生成，正是摸索它在不同场景下能怎么用的好办法。</p>
+          </section>
+
+          <section id="sec-3" class="article-section">
+            <h2 class="section-heading">
+              <span class="section-num-badge">03</span>
+              <span>使用场景</span>
+            </h2>
+            <p>为了让这套做法更具体，下面列举了一些我觉得用 HTML 文件比 Markdown 更合适的<a href="https://thariqs.github.io/html-effectiveness/" target="_blank" rel="noopener noreferrer">示例场景</a>。你也可以到 <a href="https://github.com/anthropics/html-effectiveness" target="_blank" rel="noopener noreferrer">GitHub 示例库</a>里对照着看。</p>
+
+            <h3 id="sec-3-1" class="sub-heading">规格文档、规划与探索</h3>
+            <p>对于 Claude 深入拆解一个问题而言，HTML 是一块极富表现力的画布。当我开始处理一个新问题时，我预期产出的不再是一份简单的 Markdown 计划，而是一组相互关联的 HTML 文件。比如，我可能会先让 Claude Code 头脑风暴，针对不同方案生成几份探索页；接着让它把其中某个方案继续展开，顺带画些界面草图或写出类型接口示例；最后，等我觉得方案靠谱了，再让它写一份实现计划。等我对这份计划满意之后，我会新开一个会话，把所有这些文件一并传给它去实现。</p>
+            <p>到了验证阶段，我也会让负责验证的 Agent 把这些文件都读进来，这样它就能拥有关于“到底需要什么”的更完整上下文。</p>
+            <figure class="article-figure">
+              <img src="assets/fig-05-exploration.png" alt="一个标题为“Pick an approach”的 HTML 页面，将防抖搜索的三种实现方案以 A、B、C 三张卡片并排展示，每张卡片都附带代码和优缺点；其中方案 B 被选中。" loading="lazy">
+              <figcaption><span class="fig-tag">FIG B</span>探索阶段：把多个方案及其权衡取舍并排放在同一页里对比。</figcaption>
+            </figure>
+            <p class="sub-label">示例 Prompt</p>
+            <div class="prompt-card" data-bilingual-prompt>
+              <div class="snippet-bar">
+                <span class="snippet-title">示例 Prompt · 方案探索（多视觉方向对比）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">English</button>
+                  </div>
+                  <button class="copy-btn" type="button" data-copy-bilingual>复制</button>
+                </div>
+              </div>
+              <p class="prompt-text" data-lang-panel="zh">我还没确定新手引导页要往哪个方向做。请生成 6 个截然不同的方案——在布局、调性和信息密度上拉开差异——把它们以网格形式排布在同一个 HTML 文件里，方便我并排对比。每个方案都标注出它所做的权衡取舍。</p>
+              <p class="prompt-text is-en" data-lang-panel="en" hidden>I'm not sure what direction to take the onboarding screen. Generate 6 distinctly different approaches—vary layout, tone, and density—and lay them out as a single HTML file in a grid so I can compare them side by side. Label each with the tradeoff it's making.</p>
+            </div>
+            <div class="prompt-card" data-bilingual-prompt>
+              <div class="snippet-bar">
+                <span class="snippet-title">示例 Prompt · 实现计划（含草图与数据流）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">English</button>
+                  </div>
+                  <button class="copy-btn" type="button" data-copy-bilingual>复制</button>
+                </div>
+              </div>
+              <p class="prompt-text" data-lang-panel="zh">请在一个 HTML 文件里写一份详尽的实现计划，务必画一些界面草图（mockup）、展示数据流，并附上我可能需要审阅的关键代码片段。要做得容易阅读和消化。</p>
+              <p class="prompt-text is-en" data-lang-panel="en" hidden>Create a thorough implementation plan in a HTML file, be sure to make some mockups, show data flow and add important code snippets I might want to review. Make it easy to read and digest.</p>
+            </div>
+            <p class="sub-label">适用于</p>
+            <ul>
+              <li>探索同一段代码功能的不同实现方式</li>
+              <li>一次性试验多种视觉设计方案</li>
+            </ul>
+
+            <h3 id="sec-3-2" class="sub-heading">代码审查与理解</h3>
+            <p>代码放在 Markdown 文件里很难读，但用 HTML，我们可以渲染 diff、批注、流程图和模块结构。你可以用 HTML 来理解 Agent 刚刚写出来的代码、审查代码，或者向帮你做 review 的同事解释一个 PR。</p>
+            <figure class="article-figure">
+              <img src="assets/fig-06-code-review.png" alt="PR #482 的 HTML 代码审查页面，展示 lib/session.ts 的 diff，具体代码行旁附有页边批注，并标记了 blocking、nit 和 nice 等严重级别。" loading="lazy">
+              <figcaption><span class="fig-tag">FIG C</span>代码审查：将 diff 渲染出来，并附上带严重程度标签的页边批注。</figcaption>
+            </figure>
+            <p class="sub-label">示例 Prompt</p>
+            <div class="prompt-card" data-bilingual-prompt>
+              <div class="snippet-bar">
+                <span class="snippet-title">示例 Prompt · PR 审查与 Diff 批注</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">English</button>
+                  </div>
+                  <button class="copy-btn" type="button" data-copy-bilingual>复制</button>
+                </div>
+              </div>
+              <p class="prompt-text" data-lang-panel="zh">请帮我创建一个描述这个 PR 的 HTML artifact 来辅助审查。我对流式传输/背压（streaming/backpressure）逻辑不太熟，所以重点讲这部分。把真实的 diff 渲染出来，加上行内页边批注，用颜色区分问题的严重程度，并补上任何有助于把概念讲清楚的内容。</p>
+              <p class="prompt-text is-en" data-lang-panel="en" hidden>Help me review this PR by creating an HTML artifact that describes it. I'm not very familiar with the streaming/backpressure logic, so focus on that. Render the actual diff with inline margin annotations, color-code findings by severity and whatever else might be needed to convey the concept well.</p>
+            </div>
+            <p class="sub-label">适用于</p>
+            <ul>
+              <li>创建 PR 说明</li>
+              <li>审查 PR</li>
+              <li>理解代码库里的某个技术主题</li>
+            </ul>
+
+            <h3 id="sec-3-3" class="sub-heading">设计与原型</h3>
+            <p>Claude Design 之所以基于 HTML，是因为 HTML 在设计表达上极其强大——哪怕你最终交付的载体根本不是 HTML。Claude 可以先在 HTML 里把设计草图画出来，再用你选定的语言去实现，不管是 React、Swift 还是别的什么。</p>
+            <p>你还可以做交互原型，比如动效、点击反馈等。不妨让 Claude 加上滑块、旋钮等控件，帮你精准调出想要的感觉。</p>
+            <figure class="article-figure">
+              <img src="assets/fig-07-design-tokens.png" alt="一个 Web 应用的设计 Token 页面：带有名称与十六进制色值的色板、字号阶梯、间距阶梯，以及主按钮、次按钮和幽灵按钮的实样展示。" loading="lazy">
+              <figcaption><span class="fig-tag">FIG D</span>设计：把 Token 与组件按实际渲染效果直接展示出来。</figcaption>
+            </figure>
+            <p class="sub-label">示例 Prompt</p>
+            <div class="prompt-card" data-bilingual-prompt>
+              <div class="snippet-bar">
+                <span class="snippet-title">示例 Prompt · 动画交互原型与参数面板</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">English</button>
+                  </div>
+                  <button class="copy-btn" type="button" data-copy-bilingual>复制</button>
+                </div>
+              </div>
+              <p class="prompt-text" data-lang-panel="zh">我想给一个新的结账按钮做原型：点击后先播放一段动画，然后迅速变成紫色。请创建一个 HTML 文件，带上几个滑块和选项，让我尝试不同的动画参数组合；再加一个复制按钮，方便我把效果最好的参数复制出来。</p>
+              <p class="prompt-text is-en" data-lang-panel="en" hidden>I want to prototype a new checkout button, when clicked it does a play animation and then turns purple quickly. Create a HTML file with several sliders and options for me to try different options on this animation, give me a copy button to copy the parameters that worked well.</p>
+            </div>
+            <p class="sub-label">适用于</p>
+            <ul>
+              <li>创建设计系统产物（design system artifacts）</li>
+              <li>微调组件细节</li>
+              <li>可视化展示组件库</li>
+              <li>制作动画原型</li>
+            </ul>
+
+            <h3 id="sec-3-4" class="sub-heading">报告、研究与学习</h3>
+            <p>Claude Code 非常擅长综合来自多个数据源的信息，并将其整理成便于阅读的报告。你可以提示它去搜索你的 Slack、代码库、git 历史记录或者互联网，然后生成清晰易读的报告。</p>
+            <p>你可以把结果组织成一篇长 HTML 文档、一个交互式讲解页，甚至是一套幻灯片。记得让 Claude 用 SVG 来画图，帮助信息可视化。</p>
+            <figure class="article-figure">
+              <img src="assets/fig-08-rate-limiter.png" alt="一个标题为“How rate limiting works”的讲解页面，包含目录、TL;DR 摘要、四个可折叠并链接至源码行的请求路径步骤、已读文件清单以及分标签页的配置代码片段。" loading="lazy">
+              <figcaption><span class="fig-tag">FIG E</span>报告：带目录导航、可折叠步骤和标签页代码片段的讲解页。</figcaption>
+            </figure>
+            <p class="sub-label">示例 Prompt</p>
+            <div class="prompt-card" data-bilingual-prompt>
+              <div class="snippet-bar">
+                <span class="snippet-title">示例 Prompt · 单页原理讲解（Explainer）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">English</button>
+                  </div>
+                  <button class="copy-btn" type="button" data-copy-bilingual>复制</button>
+                </div>
+              </div>
+              <p class="prompt-text" data-lang-panel="zh">我没搞懂我们的限流器（rate limiter）到底是怎么工作的。请读一遍相关代码，生成一份单页 HTML 讲解文档：画一张令牌桶（token-bucket）流程图，附上 3–4 段带批注的核心代码片段，并在底部加一个“常见踩坑（gotchas）”章节。按“让人只读一遍就能看懂”的标准去优化。</p>
+              <p class="prompt-text is-en" data-lang-panel="en" hidden>I don't understand how our rate limiter actually works. Read the relevant code and produce a single HTML explainer page: a diagram of the token-bucket flow, the 3–4 key code snippets annotated, and a "gotchas" section at the bottom. Optimize it for someone reading it once.</p>
+            </div>
+            <p class="sub-label">适用于</p>
+            <ul>
+              <li>撰写功能总结</li>
+              <li>生成原理解析文档（explainers）</li>
+              <li>起草每周状态报告</li>
+              <li>编写事故复盘报告</li>
+              <li>制作 SVG 插画、流程图与技术示意图</li>
+            </ul>
+
+            <h3 id="sec-3-5" class="sub-heading">定制化编辑界面</h3>
+            <p>有时候，光靠一个文本框很难把你想要的东西描述清楚。遇到这种场景，我经常会让 Claude 针对我当下正在处理的那件事，现写一个用完即扔的小编辑器——不是什么正式产品，也不是要复用的工具，就是一个专为眼前这份数据定制的单一 HTML 文件。</p>
+            <p>窍门永远是在最后留一个导出出口：比如“复制为 JSON”或“复制为 Prompt”按钮，把你在界面里的所有操作变回可以直接粘贴给 Claude Code、或者直接提交进文件里的内容。你依然处在协作回路中，只是这个回路变得紧凑得多。</p>
+            <figure class="article-figure">
+              <img src="assets/fig-09-flags-editor.png" alt="将 flags.yaml 渲染成表单的编辑器：按 streaming 和 billing 分组的开关、某个开关上的依赖警告，以及“Copy diff”按钮；剪贴板里只包含两个发生了变化的键，外加一段可粘贴给 Claude 的提示词。" loading="lazy">
+              <figcaption><span class="fig-tag">配图</span>定制编辑器示例：用表单管理 <code>flags.yaml</code> 开关与依赖校验，仅复制变更 diff 与 Prompt 回传给 Claude</figcaption>
+            </figure>
+            <p class="sub-label">示例 Prompt</p>
+            <div class="prompt-card" data-bilingual-prompt>
+              <div class="snippet-bar">
+                <span class="snippet-title">示例 Prompt · 看板拖拽重排（Linear 工单）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">English</button>
+                  </div>
+                  <button class="copy-btn" type="button" data-copy-bilingual>复制</button>
+                </div>
+              </div>
+              <p class="prompt-text" data-lang-panel="zh">我需要重新排列这 30 个 Linear 工单的优先级。请帮我做一个 HTML 文件，把每个工单做成可拖拽卡片，分布在 Now / Next / Later / Cut 四列中。先按你的最佳判断做好预排序。再加一个“复制为 Markdown”按钮，导出最终排序，并给每一列附上一句理由。</p>
+              <p class="prompt-text is-en" data-lang-panel="en" hidden>I need to reprioritize these 30 Linear tickets. Make me an HTML file with each ticket as a draggable card across Now / Next / Later / Cut columns. Pre-sort them by your best guess. Add a "copy as Markdown" button that exports the final ordering with a one-line rationale per bucket.</p>
+            </div>
+            <div class="prompt-card" data-bilingual-prompt>
+              <div class="snippet-bar">
+                <span class="snippet-title">示例 Prompt · 功能开关表单编辑器（Feature Flags）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">English</button>
+                  </div>
+                  <button class="copy-btn" type="button" data-copy-bilingual>复制</button>
+                </div>
+              </div>
+              <p class="prompt-text" data-lang-panel="zh">这是我们的 feature flag 配置文件。请为它构建一个表单式编辑器：按业务领域给开关分组，展示开关之间的依赖关系；如果我开启了一个前置依赖仍处于关闭状态的开关，就给出警告。再加一个“复制 diff”按钮，只导出发生变化的键。</p>
+              <p class="prompt-text is-en" data-lang-panel="en" hidden>Here's our feature flag config. Build a form-based editor for it, group flags by area, show dependencies between them, warn me if I enable a flag whose prerequisite is off. Add a "copy diff" button that gives me just the changed keys.</p>
+            </div>
+            <div class="prompt-card" data-bilingual-prompt>
+              <div class="snippet-bar">
+                <span class="snippet-title">示例 Prompt · 系统提示词实时调优器</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">English</button>
+                  </div>
+                  <button class="copy-btn" type="button" data-copy-bilingual>复制</button>
+                </div>
+              </div>
+              <p class="prompt-text" data-lang-panel="zh">我正在调试这段系统提示词（system prompt）。请做一个左右分栏的编辑器：左侧是可编辑的提示词，高亮显示变量槽位；右侧放三个示例输入，实时渲染填充后的完整模板。再加上字符/token 计数器以及一个复制按钮。</p>
+              <p class="prompt-text is-en" data-lang-panel="en" hidden>I'm tuning this system prompt. Make a side-by-side editor: editable prompt on the left with the variable slots highlighted, three sample inputs on the right that re-render the filled template live. Add a character/token counter and a copy button.</p>
+            </div>
+            <p class="sub-label">适用于</p>
+            <ul>
+              <li>对任何对象进行排序、分诊或分桶（工单、测试用例、用户反馈等）</li>
+              <li>编辑结构化配置（feature flags、环境变量、带约束条件的 JSON/YAML）</li>
+              <li>带实时预览地调优提示词、模板或文案</li>
+              <li>整理筛选数据集——逐行通过/拒绝、打标签，并导出选中的子集</li>
+              <li>批注文档、转录稿或 diff，并导出全部批注</li>
+              <li>挑选很难用纯文字表述的值：颜色、缓动曲线、裁剪区域、cron 表达式、正则表达式</li>
+            </ul>
+          </section>
+
+          <section id="sec-4" class="article-section">
+            <h2 class="section-heading">
+              <span class="section-num-badge">04</span>
+              <span>常见问题</span>
+            </h2>
+            <p>以下是大家最常问我的、关于在 Claude Code 里使用 HTML 的几个问题，以及我目前沉淀下来的日常做法：</p>
+
+            <h3 id="sec-4-1" class="sub-heading">这样会不会效率更低？</h3>
+            <p>虽然 Markdown 通常消耗更少的 token，但我发现 HTML 带来的更强表达力，加上我真正会去读它的概率高得多，最终让我拿到了整体质量更好的结果。而且在 Opus 4.7 拥有 100 万（1MM）上下文窗口的前提下，这点多出来的 token 消耗在上下文窗口里几乎感觉不到。</p>
+
+            <h3 id="sec-4-2" class="sub-heading">你现在什么时候还用 Markdown？</h3>
+            <p>老实说，我现在几乎在所有事情上都彻底不用 Markdown 了——不过我大概算是相当偏激的“HTML 极致主义者”那一派。</p>
+
+            <h3 id="sec-4-3" class="sub-heading">这就是你取代规划流程的方式吗？</h3>
+            <p>我发现自己不再只维护一份单一的计划文档，而是倾向于针对计划的不同部分/阶段，各自生成几个不同的 HTML 文件。比如，我可能会先用 HTML 写一份实现计划，再单独做一个探索 UI 的文件，最后再生成一个列出所有设计的 HTML 组件目录。我会把这些文件留下来作为未来的参考资料，也会在验证阶段继续用到它们。</p>
+          </section>
+
+          <section id="sec-5" class="article-section">
+            <h2 class="section-heading">
+              <span class="section-num-badge">05</span>
+              <span>始终留在 Claude 的协作回路中</span>
+            </h2>
+            <p>说了这么多，我真正选择用 HTML 而不是 Markdown 的核心原因其实只有一点：它让我感觉自己与 Claude 之间的协作更紧密、更“在回路中”（in the loop）。随着 Claude 承担的任务越来越多，我注意到自己看计划看得越来越敷衍；我希望找到一种方式，能让我继续真正参与到它的每一个决策里，而不是直接甩手不管。HTML 恰好就是那个答案。相比以往任何时候，我现在都觉得自己更牢牢地掌握在回路里。</p>
+            <p>立即开始体验 <a href="https://claude.com/product/claude-code" target="_blank" rel="noopener noreferrer">Claude Code</a>。</p>
+            <hr class="ending-rule">
+            <p class="note-line">本文作者 Thariq Shihipar 为 Anthropic 技术团队成员（Member of Technical Staff），文中所表达的是他在 Claude Code 中使用 HTML 文件的个人观点与偏好。</p>
+          </section>
+
+        </article>
+
+        <footer class="article-footer">
+          <span>译自 <a href="https://claude.dev/blog/using-claude-code-the-unreasonable-effectiveness-of-html/" target="_blank" rel="noopener noreferrer">claude.dev/blog/using-claude-code-the-unreasonable-effectiveness-of-html/</a></span>
+          <span>原文作者：Thariq Shihipar · 2026-05-20</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- 图片放大灯箱 -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="图片放大预览">
+    <button id="lightbox-close" class="lightbox-close" type="button" aria-label="关闭预览">&times;</button>
+    <img id="lightbox-img" src="" alt="">
+    <div id="lightbox-caption" class="lightbox-caption"></div>
+  </div>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const body = document.body;
+      const openBtn = document.getElementById('menu-open-btn');
+      const closeBtn = document.getElementById('menu-close-btn');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const progressFill = document.getElementById('progress-fill');
+      const progressPct = document.getElementById('progress-pct');
+      const navLinks = Array.from(document.querySelectorAll('.nav-link[data-section]'));
+      const themeBtns = Array.from(document.querySelectorAll('[data-theme-toggle]'));
+
+      // 1. 浅色 / 暗色模式切换（默认跟随系统，点击二态切换并持久化）
+      function getEffectiveTheme() {
+        const explicit = root.dataset.theme;
+        if (explicit === 'light' || explicit === 'dark') return explicit;
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+
+      function syncThemeLabels() {
+        const isDark = getEffectiveTheme() === 'dark';
+        const label = isDark ? '切换为浅色模式' : '切换为暗色模式';
+        themeBtns.forEach((btn) => {
+          btn.setAttribute('aria-label', label);
+          btn.setAttribute('title', label);
+          btn.setAttribute('aria-pressed', String(isDark));
+        });
+      }
+
+      themeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = getEffectiveTheme() === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = next;
+          try { localStorage.setItem('oa-article-theme', next); } catch (_) {}
+          syncThemeLabels();
+        });
+      });
+
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeLabels);
+      syncThemeLabels();
+
+      // 2. 左侧目录展开 / 收起（桌面端默认展开）
+      function isMobile() {
+        return window.matchMedia('(max-width: 960px)').matches;
+      }
+
+      function setMenuOpen(open) {
+        if (isMobile()) {
+          body.classList.toggle('sidebar-open', open);
+        } else {
+          body.classList.toggle('sidebar-collapsed', !open);
+        }
+        if (openBtn) openBtn.setAttribute('aria-expanded', String(open));
+      }
+
+      if (openBtn) openBtn.addEventListener('click', () => setMenuOpen(true));
+      if (closeBtn) closeBtn.addEventListener('click', () => setMenuOpen(false));
+      if (backdrop) {
+        backdrop.addEventListener('click', () => {
+          body.classList.remove('sidebar-open');
+          if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+        });
+      }
+
+      navLinks.forEach((link) => {
+        link.addEventListener('click', () => {
+          if (isMobile()) {
+            body.classList.remove('sidebar-open');
+            if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      });
+
+      // 3. 滚动进度条与 Scroll-spy 高亮
+      const sectionIds = navLinks.map((l) => l.dataset.section);
+      const sectionEls = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
+
+      function updateScrollUI() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const pct = Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100)));
+        if (progressFill) progressFill.style.width = pct + '%';
+        if (progressPct) progressPct.textContent = pct + '%';
+
+        if (!sectionEls.length) return;
+        let activeId = sectionIds[0];
+        const threshold = scrollTop + 140;
+        for (const el of sectionEls) {
+          const top = el.getBoundingClientRect().top + scrollTop;
+          if (top <= threshold) activeId = el.id;
+        }
+        if (scrollTop + window.innerHeight >= document.documentElement.scrollHeight - 40) {
+          activeId = sectionIds[sectionIds.length - 1];
+        }
+
+        navLinks.forEach((link) => {
+          const isMatch = link.dataset.section === activeId;
+          link.classList.toggle('is-active', isMatch);
+          if (isMatch) link.setAttribute('aria-current', 'true');
+          else link.removeAttribute('aria-current');
+        });
+      }
+
+      let ticking = false;
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          requestAnimationFrame(() => {
+            updateScrollUI();
+            ticking = false;
+          });
+          ticking = true;
+        }
+      }, { passive: true });
+      updateScrollUI();
+
+      // 4. 通用复制工具（来源链接、代码块、Prompt 卡片）
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return;
+          }
+          throw new Error('no clipboard');
+        } catch (_) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+      }
+
+      const copyUrlBtn = document.getElementById('copy-source-url');
+      if (copyUrlBtn && copyUrlBtn.dataset.url) {
+        copyUrlBtn.addEventListener('click', async () => {
+          await copyText(copyUrlBtn.dataset.url);
+          copyUrlBtn.textContent = '已复制';
+          copyUrlBtn.classList.add('is-copied');
+          setTimeout(() => {
+            copyUrlBtn.textContent = '复制链接';
+            copyUrlBtn.classList.remove('is-copied');
+          }, 1600);
+        });
+      }
+
+      document.querySelectorAll('.copy-btn[data-copy-target]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const target = document.getElementById(btn.dataset.copyTarget);
+          if (!target) return;
+          await copyText(target.innerText || target.textContent || '');
+          const orig = btn.textContent;
+          btn.textContent = '已复制';
+          btn.classList.add('is-copied');
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove('is-copied');
+          }, 1600);
+        });
+      });
+
+      // 5. 图片点击放大灯箱
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxCaption = document.getElementById('lightbox-caption');
+      const lightboxClose = document.getElementById('lightbox-close');
+
+      function openLightbox(img) {
+        if (!lightbox || !lightboxImg) return;
+        lightboxImg.src = img.currentSrc || img.src;
+        lightboxImg.alt = img.alt || '';
+        const fig = img.closest('figure');
+        const cap = fig ? fig.querySelector('figcaption') : null;
+        if (lightboxCaption) lightboxCaption.textContent = cap ? cap.textContent : img.alt || '';
+        lightbox.classList.add('is-open');
+        lightbox.setAttribute('aria-hidden', 'false');
+        body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        if (!lightbox) return;
+        lightbox.classList.remove('is-open');
+        lightbox.setAttribute('aria-hidden', 'true');
+        if (lightboxImg) lightboxImg.src = '';
+        body.style.overflow = '';
+      }
+
+      document.querySelectorAll('.article-figure img').forEach((img) => {
+        img.addEventListener('click', () => openLightbox(img));
+      });
+
+      if (lightbox) {
+        lightbox.addEventListener('click', (e) => {
+          if (e.target === lightbox || e.target === lightboxClose) closeLightbox();
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (lightbox && lightbox.classList.contains('is-open')) {
+            closeLightbox();
+          } else if (isMobile() && body.classList.contains('sidebar-open')) {
+            body.classList.remove('sidebar-open');
+            if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+          }
+        }
+      });
+    })();
+  </script>
+  <script>
+    (() => {
+      document.querySelectorAll('[data-bilingual-prompt]').forEach((card) => {
+        const btns = card.querySelectorAll('.lang-btn');
+        const panels = card.querySelectorAll('[data-lang-panel]');
+        btns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const lang = btn.dataset.lang;
+            btns.forEach((b) => b.classList.toggle('is-active', b === btn));
+            panels.forEach((p) => { p.hidden = p.dataset.langPanel !== lang; });
+          });
+        });
+        const copyBtn = card.querySelector('[data-copy-bilingual]');
+        if (copyBtn) {
+          copyBtn.addEventListener('click', async () => {
+            const visible = card.querySelector('[data-lang-panel]:not([hidden])');
+            if (!visible) return;
+            const text = visible.innerText.trim();
+            try {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+              } else {
+                throw new Error('no clipboard');
+              }
+            } catch (_) {
+              const ta = document.createElement('textarea');
+              ta.value = text;
+              ta.style.position = 'fixed';
+              ta.style.opacity = '0';
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+            }
+            copyBtn.textContent = '已复制';
+            copyBtn.classList.add('is-copied');
+            setTimeout(() => { copyBtn.textContent = '复制'; copyBtn.classList.remove('is-copied'); }, 1600);
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

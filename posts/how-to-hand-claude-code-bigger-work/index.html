@@ -1,0 +1,2007 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>如何把更大的任务交给 Claude Code（中文译本）</title>
+  <meta name="description" content="Addy Osmani《How to hand Claude Code bigger work》完整中文译本，保留全部 26 张原图与 27 处官方文档链接。包含左侧章节导航菜单与阅读进度跟踪、文章开头中英文字数与阅读时长统计、每条建议的可复制提示词与命令卡片（支持中英切换）以及图片点击放大预览。">
+    <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('oa-article-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    /* 暖纸编辑风长文布局：左侧固定章节菜单 + 右侧专注阅读栏，开头展示中英文字数统计与作者信息。 */
+    :root {
+      --ground: #f6f3ec;
+      --surface: #fdfcf9;
+      --surface-muted: #eee9de;
+      --surface-code: #1d1c19;
+      --ink: #1b1916;
+      --ink-secondary: #4a453e;
+      --ink-quiet: #696257;
+      --ink-code: #f0ede5;
+      --line: #ded7c9;
+      --line-strong: #c8bfb0;
+      --accent: #c96442;
+      --accent-hover: #b15435;
+      --accent-soft: #f3e4dc;
+      --ok: #266b4e;
+      --ok-soft: #e2efe8;
+      --sidebar-w: 288px;
+      --content-max: 760px;
+      --font-sans: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font-serif: ui-serif, Georgia, "Songti SC", "STSong", "Noto Serif SC", serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --ground: #171614;
+        --surface: #201f1c;
+        --surface-muted: #292723;
+        --surface-code: #12110f;
+        --ink: #ece8df;
+        --ink-secondary: #c7c1b6;
+        --ink-quiet: #9d968a;
+        --ink-code: #ece8df;
+        --line: #34312c;
+        --line-strong: #4a453e;
+        --accent: #e08262;
+        --accent-hover: #eb987b;
+        --accent-soft: #3a2620;
+        --ok: #6cc29b;
+        --ok-soft: #1b3127;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+        --ground: #171614;
+        --surface: #201f1c;
+        --surface-muted: #292723;
+        --surface-code: #12110f;
+        --ink: #ece8df;
+        --ink-secondary: #c7c1b6;
+        --ink-quiet: #9d968a;
+        --ink-code: #ece8df;
+        --line: #34312c;
+        --line-strong: #4a453e;
+        --accent: #e08262;
+        --accent-hover: #eb987b;
+        --accent-soft: #3a2620;
+        --ok: #6cc29b;
+        --ok-soft: #1b3127;
+        color-scheme: dark;
+      }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 28px;
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    a:hover {
+      color: var(--accent-hover);
+      border-bottom-color: var(--accent-hover);
+    }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+
+    /* 整体双栏框架 */
+    .layout {
+      display: flex;
+      min-height: 100dvh;
+    }
+
+    /* 左侧固定菜单 */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.22s ease;
+    }
+
+    .sidebar-header {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .sidebar-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink-quiet);
+    }
+
+    .sidebar-collapse-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink-quiet);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .sidebar-collapse-btn:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+    }
+
+    .sidebar-doc-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 4px;
+      background: var(--surface-muted);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 0.12s linear;
+    }
+
+    .progress-pct {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-quiet);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 10px 24px;
+    }
+
+    .nav-group-label {
+      padding: 8px 10px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-quiet);
+      letter-spacing: 0.04em;
+    }
+
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      border-bottom: none;
+      color: var(--ink-secondary);
+      font-size: 13.5px;
+      line-height: 1.4;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+      border-bottom: none;
+    }
+
+    .nav-link.is-active {
+      background: var(--accent-soft);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .nav-num {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-quiet);
+      margin-top: 2px;
+      min-width: 18px;
+    }
+
+    .nav-link.is-active .nav-num {
+      color: var(--accent);
+    }
+
+    .sidebar-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--ink-quiet);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer a {
+      color: var(--ink-secondary);
+      border-bottom-color: var(--line-strong);
+      word-break: break-all;
+    }
+    .sidebar-footer a:hover {
+      color: var(--accent);
+    }
+
+    /* 桌面端收起菜单状态 */
+    body.sidebar-collapsed .sidebar {
+      transform: translateX(-100%);
+    }
+    body.sidebar-collapsed .main {
+      margin-left: 0;
+    }
+
+    /* 展开菜单浮动按钮 */
+    .menu-toggle-btn {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 99px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+    .menu-toggle-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    body.sidebar-collapsed .menu-toggle-btn {
+      display: inline-flex;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 14, 12, 0.48);
+      z-index: 38;
+    }
+
+    /* 主阅读区 */
+    .main {
+      flex: 1;
+      min-width: 0;
+      margin-left: var(--sidebar-w);
+      padding: 36px 28px 80px;
+      transition: margin-left 0.22s ease;
+    }
+
+    .article-wrap {
+      max-width: var(--content-max);
+      margin: 0 auto;
+    }
+
+    /* 顶部来源标记与标题 */
+    .article-header {
+      margin-bottom: 24px;
+    }
+
+    .source-kicker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 13px;
+      color: var(--ink-quiet);
+      margin-bottom: 14px;
+    }
+
+    .badge-translation {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .article-title {
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 700;
+      line-height: 1.24;
+      letter-spacing: -0.015em;
+      margin: 0 0 10px;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .article-subtitle {
+      font-size: 15px;
+      color: var(--ink-quiet);
+      margin: 0 0 20px;
+      line-height: 1.5;
+    }
+
+    .author-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .author-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .author-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .author-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .author-meta {
+      font-size: 13px;
+      color: var(--ink-quiet);
+      line-height: 1.35;
+    }
+
+    .tweet-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 12.5px;
+      color: var(--ink-quiet);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 开头字数统计面板 */
+    .word-stats {
+      margin: 20px 0 26px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px 16px;
+    }
+
+    .stat-item {
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--ink-quiet);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+    }
+
+    .stat-sub {
+      font-size: 11.5px;
+      color: var(--ink-quiet);
+      margin-top: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 封面图 */
+    .cover-figure {
+      margin: 0 0 32px;
+    }
+
+    .cover-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      cursor: zoom-in;
+    }
+
+    /* 正文排版 */
+    .article-body {
+      font-size: 16.5px;
+      line-height: 1.82;
+      color: var(--ink);
+    }
+
+    .article-body p {
+      margin: 0 0 1.25em;
+    }
+
+    .tip-section {
+      margin-top: 48px;
+      padding-top: 32px;
+      border-top: 1px solid var(--line);
+    }
+
+    .tip-section:first-of-type {
+      margin-top: 36px;
+    }
+
+    .tip-heading {
+      font-family: var(--font-serif);
+      font-size: clamp(21px, 2.8vw, 26px);
+      font-weight: 700;
+      line-height: 1.36;
+      margin: 0 0 18px;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      text-wrap: balance;
+    }
+
+    .tip-num-badge {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      font-variant-numeric: tabular-nums;
+      transform: translateY(-2px);
+    }
+
+    /* 图片与图注 */
+    .article-figure {
+      margin: 22px 0 26px;
+    }
+
+    .article-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      cursor: zoom-in;
+      transition: border-color 0.15s ease;
+    }
+
+    .article-figure img:hover {
+      border-color: var(--accent);
+    }
+
+    .article-figure figcaption {
+      margin-top: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-quiet);
+      text-align: center;
+    }
+
+    /* 内联代码 */
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      padding: 0.12em 0.4em;
+      border-radius: 4px;
+      background: var(--surface-muted);
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    /* 可复制代码块 */
+    .code-card {
+      margin: 18px 0 22px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-code);
+    }
+
+    .snippet-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 14px;
+      font-size: 12px;
+    }
+
+    .code-card .snippet-bar {
+      background: rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: #b7b0a4;
+      font-family: var(--font-mono);
+    }
+
+    .code-card pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--ink-code);
+    }
+
+    .code-card pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      font-size: inherit;
+      word-break: normal;
+    }
+
+    /* 可复制提示词卡片（支持中英切换） */
+    .prompt-card {
+      margin: 18px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .prompt-card .snippet-bar {
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-quiet);
+    }
+
+    .snippet-title {
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .snippet-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 1px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-quiet);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .lang-btn.is-active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .code-card .copy-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #e6e0d5;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .copy-btn.is-copied {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .code-card .copy-btn.is-copied {
+      background: #1f3c2f;
+      border-color: #6cc29b;
+      color: #8ee0ba;
+    }
+
+    .prompt-text {
+      margin: 0;
+      padding: 14px 18px;
+      font-size: 15px;
+      line-height: 1.72;
+      color: var(--ink);
+    }
+
+    .prompt-text[hidden] {
+      display: none;
+    }
+
+    .prompt-text.is-en {
+      font-family: var(--font-serif);
+      color: var(--ink-secondary);
+      font-size: 15px;
+    }
+
+    /* 实用贴士段落 */
+    .good-to-know {
+      margin: 18px 0;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      font-size: 15.5px;
+      line-height: 1.75;
+    }
+
+    .good-to-know strong:first-child {
+      color: var(--accent);
+    }
+
+    /* 文档链接行 */
+    .doc-links {
+      margin: 14px 0 20px;
+      font-size: 14px;
+      color: var(--ink-quiet);
+    }
+
+    /* 结语底部卡片 */
+    .pangram-card {
+      margin: 28px 0 20px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 440px;
+    }
+
+    .pangram-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-quiet);
+    }
+
+    .pangram-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-sm);
+      cursor: zoom-in;
+    }
+
+    .article-footer {
+      margin-top: 44px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--ink-quiet);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+
+    /* 图片放大预览灯箱 */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(12, 11, 10, 0.9);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+
+    .lightbox.is-open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 84vh;
+      width: auto;
+      height: auto;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      cursor: default;
+      background: #fff;
+    }
+
+    .lightbox-caption {
+      margin-top: 12px;
+      color: #dfd9cf;
+      font-size: 13.5px;
+      max-width: 820px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 50%;
+      background: rgba(30, 28, 25, 0.85);
+      color: #fff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .lightbox-close:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* 响应式：窄屏与移动端 */
+    @media (max-width: 960px) {
+      .sidebar {
+        transform: translateX(-100%);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+      }
+      body.sidebar-open .sidebar {
+        transform: translateX(0);
+      }
+      body.sidebar-open .sidebar-backdrop {
+        display: block;
+      }
+      .main {
+        margin-left: 0;
+        padding: 64px 18px 64px;
+      }
+      .menu-toggle-btn {
+        display: inline-flex;
+      }
+      .word-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 480px) {
+      .main {
+        padding: 62px 16px 56px;
+      }
+      .word-stats {
+        padding: 12px 14px;
+        gap: 10px 12px;
+      }
+      .stat-value {
+        font-size: 16px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .sidebar, .main, .progress-fill, a, .copy-btn { transition: none; }
+    }
+  
+    /* 浅色 / 暗色模式切换按钮与悬浮工具条（open-artifacts-article-style 对齐） */
+    .sidebar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink-quiet);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .theme-toggle-btn:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+    .icon-sun { display: none; }
+    .icon-moon { display: block; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .icon-sun { display: block; }
+      :root:not([data-theme="light"]) .icon-moon { display: none; }
+    }
+    :root[data-theme="dark"] .icon-sun { display: block; }
+    :root[data-theme="dark"] .icon-moon { display: none; }
+
+    .floating-controls {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    body.sidebar-collapsed .floating-controls {
+      display: inline-flex;
+    }
+    .floating-controls .menu-toggle-btn {
+      position: static;
+      display: inline-flex;
+    }
+    .floating-theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 1px solid var(--line-strong);
+      border-radius: 99px;
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .floating-theme-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    @media (max-width: 960px) {
+      .floating-controls {
+        display: inline-flex;
+      }
+    }
+  </style>
+
+  <style id="site-back-nav-style">
+    .site-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--line, #ded7c9);
+      background: var(--ground, #f6f3ec);
+      color: var(--ink-secondary, #4a453e);
+      font-family: var(--font-sans, system-ui, sans-serif);
+      font-size: 12.5px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .site-back-link:hover {
+      border-color: var(--accent, #c96442);
+      color: var(--accent, #c96442);
+      background: var(--accent-soft, #f3e4dc);
+      text-decoration: none;
+    }
+    .floating-home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--line, #ded7c9);
+      background: var(--surface, #fdfcf9);
+      color: var(--ink-secondary, #4a453e);
+      font-family: var(--font-sans, system-ui, sans-serif);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .floating-home-link:hover {
+      border-color: var(--accent, #c96442);
+      color: var(--accent, #c96442);
+      background: var(--accent-soft, #f3e4dc);
+      text-decoration: none;
+    }
+    .site-back-fallback {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      z-index: 900;
+    }
+  </style>
+</head>
+<body>
+  <div class="floating-controls">
+    <a class="floating-home-link" href="../../" aria-label="返回文章目录" title="返回 Claude Code 工程实践译文集"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>首页</span></a>
+    <button id="menu-open-btn" class="menu-toggle-btn" type="button" aria-label="打开目录菜单" aria-controls="sidebar-nav" aria-expanded="true">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <span>目录</span>
+  </button>
+    <button class="floating-theme-btn" type="button" data-theme-toggle aria-label="切换浅色或暗色模式" title="切换浅色 / 暗色模式">
+      <svg class="icon-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+      </svg>
+      <svg class="icon-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="8" r="2.8" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </div>
+  <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <aside id="sidebar-nav" class="sidebar" aria-label="文章章节导航">
+      <div class="sidebar-header">
+        <a class="site-back-link" href="../../" title="返回 Claude Code 工程实践译文集"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回文章目录</span></a>
+        <div class="sidebar-brand-row">
+          <span class="sidebar-label">章节目录</span>
+          <div class="sidebar-actions">
+            <button class="theme-toggle-btn" type="button" data-theme-toggle aria-label="切换浅色或暗色模式" title="切换浅色 / 暗色模式">
+              <svg class="icon-moon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              </svg>
+              <svg class="icon-sun" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="8" cy="8" r="2.8" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <button id="menu-close-btn" class="sidebar-collapse-btn" type="button" title="收起菜单" aria-label="收起菜单">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          </div>
+        </div>
+        <p class="sidebar-doc-title">如何把更大的任务交给 Claude Code</p>
+        <div class="progress-wrap" aria-label="阅读进度">
+          <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+          <span id="progress-pct" class="progress-pct">0%</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul class="nav-list">
+          <li><a class="nav-link is-active" href="#intro" data-section="intro"><span class="nav-num">序</span><span>引言</span></a></li>
+        </ul>
+        <div class="nav-group-label">12 条实战建议</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="#tip-1" data-section="tip-1"><span class="nav-num">01</span><span>教 Claude 运行和测试你的应用</span></a></li>
+          <li><a class="nav-link" href="#tip-2" data-section="tip-2"><span class="nav-num">02</span><span>给出完整、更有野心的目标</span></a></li>
+          <li><a class="nav-link" href="#tip-3" data-section="tip-3"><span class="nav-num">03</span><span>只描述结果，把步骤留给 Claude</span></a></li>
+          <li><a class="nav-link" href="#tip-4" data-section="tip-4"><span class="nav-num">04</span><span>大任务前先让 Claude 访谈你</span></a></li>
+          <li><a class="nav-link" href="#tip-5" data-section="tip-5"><span class="nav-num">05</span><span>用第二个 Claude 挑战结论</span></a></li>
+          <li><a class="nav-link" href="#tip-6" data-section="tip-6"><span class="nav-num">06</span><span>用 Stop hook 自动触发测试</span></a></li>
+          <li><a class="nav-link" href="#tip-7" data-section="tip-7"><span class="nav-num">07</span><span>纠正两次的事，就写成规则</span></a></li>
+          <li><a class="nav-link" href="#tip-8" data-section="tip-8"><span class="nav-num">08</span><span>用大白话告诉自动模式边界</span></a></li>
+          <li><a class="nav-link" href="#tip-9" data-section="tip-9"><span class="nav-num">09</span><span>长任务交给云端，合上电脑</span></a></li>
+          <li><a class="nav-link" href="#tip-10" data-section="tip-10"><span class="nav-num">10</span><span>自动化周期性的杂务</span></a></li>
+          <li><a class="nav-link" href="#tip-11" data-section="tip-11"><span class="nav-num">11</span><span>让 Claude 把 PR 准备好再合并</span></a></li>
+          <li><a class="nav-link" href="#tip-12" data-section="tip-12"><span class="nav-num">12</span><span>先决定你要审查什么</span></a></li>
+        </ul>
+        <div class="nav-group-label">收尾</div>
+        <ul class="nav-list">
+          <li><a class="nav-link" href="#conclusion" data-section="conclusion"><span class="nav-num">终</span><span>结语</span></a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div>译自 Addy Osmani · X Article</div>
+        <div><a href="https://x.com/addyosmani/status/2136723307953262903" target="_blank" rel="noopener noreferrer">查看 X 原文</a></div>
+      </div>
+    </aside>
+
+    <main id="main-content" class="main">
+      <div class="article-wrap">
+        <header id="intro" class="article-header">
+          <div class="source-kicker">
+            <span class="badge-translation">中文译本</span>
+            <span>原文发表于 2026-12-26</span>
+            <span>·</span>
+            <a href="https://x.com/addyosmani/status/2136723307953262903" target="_blank" rel="noopener noreferrer">x.com/addyosmani/status/2136723307953262903</a>
+          </div>
+
+          <h1 class="article-title">如何把更大的任务交给 Claude Code</h1>
+          <p class="article-subtitle">How to hand Claude Code bigger work — 赋能自主验证、在保持掌控的前提下交办复杂工程任务的 12 条实战建议</p>
+
+          <div class="author-bar">
+            <div class="author-info">
+              <img class="author-avatar" src="assets/avatar.jpg" alt="Addy Osmani 头像" width="42" height="42">
+              <div>
+                <div class="author-name">Addy Osmani <span style="font-weight:400;color:var(--ink-quiet)">@addyosmani</span></div>
+                <div class="author-meta">Claude Code @anthropicai</div>
+              </div>
+            </div>
+            <div class="tweet-metrics" aria-label="原文互动数据">
+              <span>86.6 万浏览</span>
+              <span>1.1 万收藏</span>
+              <span>4,163 点赞</span>
+              <span>486 转发</span>
+              <span>225 回复</span>
+            </div>
+          </div>
+
+          <section id="word-stats" class="word-stats" aria-label="字数与阅读统计">
+            <div class="stat-item">
+              <div class="stat-label">中文译文字数</div>
+              <div class="stat-value" id="stat-zh-count">--</div>
+              <div class="stat-sub" id="stat-zh-chars">-- 字符（含标点与代码）</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">英文原文词数</div>
+              <div class="stat-value">3,928 词</div>
+              <div class="stat-sub">21,435 字符</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">预计阅读时长</div>
+              <div class="stat-value" id="stat-read-time">--</div>
+              <div class="stat-sub">按 400 字/分钟估算</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">内容构成</div>
+              <div class="stat-value">12 条建议</div>
+              <div class="stat-sub" id="stat-assets-summary">26 张配图 · 14 段模板</div>
+            </div>
+          </section>
+        </header>
+
+        <figure class="cover-figure">
+          <img src="assets/cover.jpg" alt="文章封面图：How to hand Claude Code bigger work — Close the laptop and the task keeps going" width="3000" height="1200">
+        </figure>
+
+        <article id="article-body" class="article-body">
+          <p>我之前写过自己<a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener noreferrer">如何使用 Claude Code</a>，聊到了验证机制、Projects，以及尽可能在云端工作的威力；也写过关于智能体<a href="https://x.com/addyosmani/status/2133821323004760171" target="_blank" rel="noopener noreferrer">测试</a>的内容。</p>
+
+          <p>今天我们再往前走一步，补充更多实战建议！你应该把目标放在赋能 Claude 自行<a href="https://x.com/addyosmani/status/2111604705340326393" target="_blank" rel="noopener noreferrer">验证</a>它的工作成果。当你赋予它启动应用、运行测试并验证自身断言的能力时，它就会从「只负责修下一个 Bug 的工具」，蜕变成一个能力强大得多的问题解决者。</p>
+
+          <figure class="article-figure">
+            <img src="assets/img_2136161746998226944.jpg" alt="流程图：Addy Osmani 如何与 Claude Code 协作（我提出大目标 → Claude 拆分并验证 → 我查看证据 → 反思 Claude 缺少了什么）" width="3840" height="2160">
+          </figure>
+
+          <p>下面还有 12 条建议：第 1 条聚焦于让 Claude 具备自我验证能力，其余部分则围绕如何在保持掌控的前提下把更大的任务交给它。全文默认以桌面端应用和云端工作流为主，如有差异之处会补充对应的终端命令。每条建议都附有可直接复制粘贴的实用片段。建议你今天就至少试一条——我首推第 1 条！</p>
+
+          <!-- Tip 1 -->
+          <section id="tip-1" class="tip-section">
+            <h2 class="tip-heading"><span class="tip-num-badge">01</span><span>教 Claude 如何运行和测试你的应用，这能帮助完成验证</span></h2>
+
+            <p>测试通过，并不意味着你的应用真的能启动起来。也要给 Claude 一种验证「应用能正常运行」的方式——但首先，它得先学会你的应用是怎么启动的。如果你的项目比较复杂（例如需要令牌、启动数据库，或使用非标准的启动命令），这个过程可能需要来回迭代几次。而且每次新开会话，它可能都得重新摸索一遍。不妨专门给它一次学习会话，然后让它把启动和测试流程沉淀成一个 skill（技能）。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136192602273902593.jpg" alt="第 1 条建议图示：教 Claude 如何运行和测试你的应用" width="3840" height="2160">
+            </figure>
+
+            <p>在一个小型演示服务中，Claude 只花了大约半分钟就写出了一个精简的 skill，记录了启动命令、令牌配置和一项基础测试。在反复摸索的过程中，它甚至自己发现了「请求未知端口会导致整个服务崩溃」这个问题——而之前根本没人想起问过它。</p>
+
+            <div class="code-card">
+              <div class="snippet-bar">
+                <span>shell</span>
+                <button class="copy-btn" type="button" data-copy-target="code-tip1">复制</button>
+              </div>
+              <pre><code id="code-tip1">/run-skill-generator</code></pre>
+            </div>
+
+            <div class="good-to-know">
+              <p style="margin:0"><strong>实用提醒：</strong>在将 Claude 生成的 skill 提交进代码仓库前，务必先人工通读一遍。你和你的团队都会用到它，你的所有 Claude 实例（包括云端会话）也都会执行它。一旦启动流程文档化完成，就可以使用 <a href="https://code.claude.com/docs/en/skills#run-and-verify-your-app" target="_blank" rel="noopener noreferrer"><strong>/verify</strong></a> 来确保你的改动不仅通过了测试，在真实运行的应用中也能正常工作。在桌面端应用里，Claude 还可以直接打开 Browser 面板里的应用进行点击操作，你也能实时看着它操作。</p>
+            </div>
+
+            <p class="doc-links">官方文档：<a href="https://code.claude.com/docs/en/skills#run-and-verify-your-app" target="_blank" rel="noopener noreferrer">运行和验证你的应用</a>、<a href="https://code.claude.com/docs/en/desktop#preview-your-app" target="_blank" rel="noopener noreferrer">预览你的应用</a>。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136026512566685696.jpg" alt="Claude Code 演示项目中的真实会话截图（节选）" width="1520" height="1000">
+              <figcaption>演示项目中 Claude Code 真实会话示意图（有节选）。</figcaption>
+            </figure>
+
+            <p>验证本身就是一个很大的课题，我建议团队在这里投入充足的时间。端到端（e2e）测试、功能地图（feature maps）、属性测试（property tests）、TLA+、Lean 以及多智能体对抗审查，都属于这一范畴。这些手段都能让你更早捕获错误，在问题失控前将其修复。给你的智能体提供验证自身工作的方法，能大幅提升产出质量。</p>
+          </section>
+
+          <!-- Tip 2 -->
+          <section id="tip-2" class="tip-section">
+            <h2 class="tip-heading"><span class="tip-num-badge">02</span><span>把完整、更有野心的问题版本交给 Claude</span></h2>
+
+            <p>如果你跟 Claude 说「修好这个崩溃」，你只会得到一个修好的崩溃。但你真正想要的，是一个不崩溃的应用。</p>
+
+            <p>你完全可以直接提这个要求。唯一的先决条件是：确保 Claude 能看到和你一样的信息。因此你应该把重点放在赋予它访问崩溃报告的权限、告诉它哪个版本对应哪个 commit，以及复现问题的具体步骤。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136193860456083456.jpg" alt="第 2 条建议图示：把完整、更有野心的问题版本交给 Claude" width="3840" height="2160">
+            </figure>
+
+            <p>在一个包含 12 份崩溃报告的演示项目中，Claude 成功将其中 11 份溯源到了两个根因，复现并修复了这两个问题，还为两种情况都补写了测试。它也坦承自己无法看懂最后一份崩溃报告，并列出了「如果希望它以后每周自动完成这件事」所缺少的权限清单。</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制提示词</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">查看 crash-reports/ 里的崩溃报告，找出其中大部分问题背后的根因。逐个复现、修复，并向我证明它们不会再发生。然后告诉我你还缺少哪些访问权限，以便以后不需要我介入也能每周自动做这件事。</p>
+              <p class="prompt-text is-en" hidden>Look at the crash reports in crash-reports/ and find the causes behind most of them. Reproduce each one, fix it, and show me it no longer happens. Then tell me what access you were missing, so that you could do this every week without me.</p>
+            </div>
+
+            <p>不确定从哪里下手？回想一下你上次交给它的小任务，然后把它拔高一个层级：从「修好这个测试」升级为「修好所有不稳定（flaky）的测试并确保它们保持稳定」，从「修好这个 Bug」升级为「过一遍反馈队列，逐个修复并验证每个 Bug」。</p>
+
+            <div class="good-to-know">
+              <p style="margin:0"><strong>实用提醒：</strong>先挑一个具体的领域开始，并仔细通读前几次修复的细节。特别留意它对提示词最后一句话的回答——那基本上就是你接下来应该接入系统的权限清单。（在桌面端应用中，点击输入框旁的 <code>+</code>，寻找 Connectors 连接器。）</p>
+            </div>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136026627972956160.jpg" alt="Claude Code 真实对话截图（节选）" width="1520" height="1400">
+              <figcaption>Claude Code 真实对话示意图（有节选）。</figcaption>
+            </figure>
+          </section>
+
+          <!-- Tip 3 -->
+          <section id="tip-3" class="tip-section">
+            <h2 class="tip-heading"><span class="tip-num-badge">03</span><span>只描述预期结果，把实现步骤留给 Claude</span></h2>
+
+            <p>我们很容易忍不住替 Claude 写满整套执行流程：先做这个、把结果存进那个文件、再启动另一个代理，最后把结果给我。通常情况下，就算存在更高效的路径，Claude 也会老老实实照着你指定的流程走。面对更大的任务时，你只需描述清楚期望结果、约束条件以及如何判定达成目标，把其余空间留给它自己发挥。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136194248999567361.png" alt="第 3 条建议图示：只描述预期结果，把实现步骤留给 Claude" width="3840" height="2160">
+            </figure>
+
+            <p>在我们的示例项目中，下面的 CSV 导出原本耗时约 3.2 秒。Claude 分析后发现了三个瓶颈，将其优化到了约 40 毫秒，同时验证了输出结果与原来完全一致。（注意，提示词里完全没有提到瓶颈在哪里。）</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制提示词</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">src/export.js 里的 CSV 导出太慢了。请把导出 20,000 条读数的耗时降到 100 ms 以内，输出结果要与现在完全一致，且所有测试继续通过。具体怎么实现由你决定，完成后给我看优化前后的耗时对比。</p>
+              <p class="prompt-text is-en" hidden>The CSV export in src/export.js is too slow. Get an export of 20,000 readings under 100 ms, with the same output as today and every test still passing. How you get there is up to you. Show me the times before and after.</p>
+            </div>
+
+            <div class="good-to-know">
+              <p style="margin:0"><strong>实用提醒：</strong>这里的数字起到了非常关键的牵引作用（因为 Claude 可以不断测量并迭代，直到达标），所以你完全可以定一个略显乐观的目标值。对于耗时更长的任务，可以使用 <a href="https://code.claude.com/docs/en/goal" target="_blank" rel="noopener noreferrer"><strong>/goal</strong></a>，让另一个模型帮你判断是否达成目标。如果你手头没有可量化的指标，也可以换用其他参照标准（比如一个失败的测试、一张截图，或上一版本的行为）。同时要明确写出约束条件（例如「不要碰这些文件」）。只有当流程本身确实至关重要时（比如发版步骤），才把具体步骤写下来。</p>
+            </div>
+
+            <p class="doc-links">官方文档：<a href="https://code.claude.com/docs/en/best-practices#give-claude-a-check-to-run" target="_blank" rel="noopener noreferrer">给 Claude 一个可运行的检查</a>。更多同类提示词见 <a href="https://claude.dev/blog/getting-the-most-out-of-opus-5-6/" target="_blank" rel="noopener noreferrer">Getting the most out of Opus 5.6</a>。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136026728309170176.jpg" alt="CSV 导出优化耗时对比示意图" width="1520" height="1320">
+              <figcaption>示意图，其中的耗时数据来自真实运行。</figcaption>
+            </figure>
+          </section>
+
+          <!-- Tip 4 -->
+          <section id="tip-4" class="tip-section">
+            <h2 class="tip-heading"><span class="tip-num-badge">04</span><span>开始大任务前，先让 Claude 访谈你</span></h2>
+
+            <p>大型任务里总有许多你忘了交代的决策点，等到你察觉时，Claude 往往已经替你拍板了——说白了就是在猜。小任务无所谓，但如果是跑好几个小时的长任务，你肯定不想在最后才发现它第一步就猜错了。所以，提前让它来问你。</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制提示词（启动前访谈）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">我想在这个项目里支持客户以 CSV 格式下载他们的潮汐历史数据。在你开始做计划或写代码之前，先阅读代码，然后就还不清楚的地方对我进行访谈。每次只问一个问题，优先问那些我的回答会改变设计方案的问题，并在每个问题里附上你当前的最佳猜测。当剩下的问题已经无足轻重时就停止，并总结我们达成的决定。</p>
+              <p class="prompt-text is-en" hidden>I want to let customers download their tide history as CSV from this project. Before you plan or write anything, look at the code, then interview me about what's still unclear. Ask one question at a time, start with the ones where my answer would change the design, and give me your best guess with each. Stop when the rest no longer matters, and sum up what we decided.</p>
+            </div>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136194626965082112.jpg" alt="第 4 条建议图示：开始大任务前，先让 Claude 访谈你" width="3840" height="2160">
+            </figure>
+
+            <p>在上一个建议的示例项目里，Claude 读完代码后问的第一个问题是：这个项目是只负责生成文件，还是要一并处理客户身份识别和下载机制？它同时附上了自己的最佳猜测，所以回答起来非常快。</p>
+
+            <div class="good-to-know">
+              <p style="margin:0"><strong>实用提醒：</strong>趁着你还在电脑前时先完成这一步，然后再把总结好的结论交给云端会话去执行。如果你对这块代码本身不太熟悉，可以先让它做一次「盲点排查」（blind spot pass，如 Thariq Shihipar 的叫法）：让 Claude 告诉你那些「你不知道自己不知道」的问题。</p>
+            </div>
+
+            <p>还有些问题只有在真正动工后才会浮现，你可以在提示词里加上这一段：</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制提示词（实施备注）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">在执行过程中随时维护一份 implementation-notes.md。如果不得不偏离我们之前约定的方案，请选择更稳妥的做法，写下你做了什么以及原因，然后继续推进。当你回来查看进度时，先读这个文件。</p>
+              <p class="prompt-text is-en" hidden>Keep an implementation-notes.md as you go. If you have to depart from what we agreed, take the safer option, write down what you did and why, and carry on. Read that file first when you come back.</p>
+            </div>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136026885977194496.jpg" alt="Claude Code 访谈环节真实会话示意图（在第一个问题处截断）" width="1520" height="1600">
+              <figcaption>来自 Claude Code 真实会话的示意图，停在第一个问题处。图中的回答为虚构。</figcaption>
+            </figure>
+          </section>
+
+          <!-- Tip 5 -->
+          <section id="tip-5" class="tip-section">
+            <h2 class="tip-heading"><span class="tip-num-badge">05</span><span>用第二个 Claude 来挑战结论</span></h2>
+
+            <p>当你让同一个 Claude 验证它自己的分析时，本质上是在让它验证自己的既有假设。更好的做法是把结论交给一个全新的、上下文隔离的子代理（subagent），让它设法证伪这些结论。看看第 1 条建议里的示例服务发生了什么：第二个子代理直接启动了应用，并发送了多组恶意请求。最终它产出一份结论清单，大多数都附上了实际运行的命令，同时也纠正了第一个子代理的几处断言——其中甚至包含两种能直接打崩服务的方式。</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制提示词</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">让一个子代理列出 server.js 里的所有问题。然后再让第二个全新的子代理实际运行代码，设法证明其中每一条发现都是错的。最后只给我展示经受住验证的那些问题，并附上你运行的命令。</p>
+              <p class="prompt-text is-en" hidden>Have one subagent list everything wrong with server.js. Then have a second, fresh subagent try to prove each finding wrong by running the code. Show me only the ones that survive, with what you ran.</p>
+            </div>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136195032126455809.png" alt="第 5 条建议图示：用第二个 Claude 来挑战结论" width="3840" height="2160">
+            </figure>
+
+            <div class="good-to-know">
+              <p style="margin:0"><strong>实用提醒：</strong>用两个子代理开销比一个高，所以留给关键代码去用。这个方法同样适合写作：让第二个子代理专门查找缺少依据的论断。在桌面端应用里，Background tasks（后台任务）面板会显示每个子代理正在做什么。</p>
+            </div>
+
+            <p>如果某个 Bug 和竞态条件（race condition）有关——比如两个 worker 同时争抢同一个任务——不妨再进一步，让 Claude 在 TLA+ 中模拟它，找出触发问题的事件序列，并在尝试修复前先在真实代码里复现出来。更多内容可以参考我的另一篇文章 <a href="https://addyo.substack.com/p/testing-for-coding-agents" target="_blank" rel="noopener noreferrer">Testing for coding agents</a>。</p>
+
+            <p class="doc-links">官方文档：<a href="https://code.claude.com/docs/en/best-practices" target="_blank" rel="noopener noreferrer">最佳实践</a>。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136026976968413184.jpg" alt="多子代理交叉验证的 Claude Code 真实对话示意图（节选）" width="1520" height="1300">
+              <figcaption>演示项目中 Claude Code 真实对话示意图（有节选）。</figcaption>
+            </figure>
+          </section>
+
+          <!-- Tip 6 -->
+          <section id="tip-6" class="tip-section">
+            <h2 class="tip-heading"><span class="tip-num-badge">06</span><span>使用 Stop hook 自动触发测试</span></h2>
+
+            <p>添加一个 Stop hook（停止钩子），在 Claude 准备收工时自动运行测试。只要有任何测试失败，它就会自动折回去把问题修好。这能避免你回来时看到一句「已完成」的消息，结果构建却是挂的。</p>
+
+            <p>不过要注意两件事：确保你的 Stop hook 不会与你的提示词要求相冲突，并且一定要从本身就能正常通过的测试开始。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136195653579743232.jpg" alt="第 6 条建议图示：使用 Stop hook 自动触发测试" width="3840" height="2160">
+            </figure>
+
+            <p>举个例子，在一个简单的示例项目中，Claude 被要求只能修改一个文件，但真正的修复必须改动第二个文件。结果它在「遵守提示词限制」和「Stop hook 反复拦截」之间陷入了死循环，最终不得不由 Claude Code 强制介入终止。</p>
+
+            <div class="code-card">
+              <div class="snippet-bar">
+                <span>json · .claude/settings.json</span>
+                <button class="copy-btn" type="button" data-copy-target="code-tip6">复制</button>
+              </div>
+              <pre><code id="code-tip6">{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "npm test >&2 || { echo 'Tests failed'; exit 2; }" }
+        ]
+      }
+    ]
+  }
+}</code></pre>
+            </div>
+
+            <div class="good-to-know">
+              <p style="margin:0"><strong>实用提醒：</strong>把这段配置加到 <code>.claude/settings.json</code> 并提交到仓库里，这样桌面端应用和使用该仓库的云端会话都会自动执行它。（Project 里的线程不会运行它，那部分要依赖你的 CI。）连续拦截 8 次后，Claude Code 会覆盖下一次拦截并结束本轮执行，所以截图里显示的是 9 次。注意，每次 Claude 调用工具时，这个计数器都会重置。如果你的测试套件很慢，可以让 Stop hook 只跑其中一部分关键测试。同时记住，测试只能覆盖你考虑到的场景，所以请结合第 1 条建议一起看。</p>
+            </div>
+
+            <p class="doc-links">官方文档：<a href="https://code.claude.com/docs/en/hooks#stop" target="_blank" rel="noopener noreferrer">Stop hooks</a>。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136027115472744448.jpg" alt="Stop hook 冲突导致循环的 Claude Code 真实会话示意图（有删节）" width="1520" height="1280">
+              <figcaption>Claude Code 真实会话示意图（按篇幅编辑）。本例展示了可能出现的反模式。</figcaption>
+            </figure>
+          </section>
+
+          <!-- Tip 7 -->
+          <section id="tip-7" class="tip-section">
+            <h2 class="tip-heading"><span class="tip-num-badge">07</span><span>如果一件事你得纠正 Claude 两次，就把它写成规则</span></h2>
+
+            <p>当下在聊天框里纠正它倒是挺方便，但谁知道下周开新会话时会怎样？难道还要把同样的纠正再打一遍吗？所以，当你因为同一个问题第二次纠正 Claude 时，就该这么做：把它固化成一条规则。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136196176986939392.jpg" alt="第 7 条建议图示：如果一件事你得纠正 Claude 两次，就把它写成规则" width="3840" height="2160">
+            </figure>
+
+            <p>在一个简单的示例项目里有一个旧的日期辅助函数。Claude 是这样回应的：它用一句话写明了新日期辅助函数的名称和路径，还找出了仍在调用旧函数的那个文件（并指出它很可能就是误导源头）。</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制提示词（沉淀规则）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">你又用了旧的日期辅助函数。请在 CLAUDE.md 里加一条简短的规则，避免下次再犯，注明新函数的位置，并在保存前先把这一行给我看。</p>
+              <p class="prompt-text is-en" hidden>You used the old date helper again. Add a short rule to CLAUDE.md so this doesn't happen next time, say where the new helper is, and show me the line before you save it.</p>
+            </div>
+
+            <p>不过有些时候，光加规则也解决不了问题，因为 Claude 只是缺少了你手里掌握的某项信息。你也可以这样反问它：</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制提示词（排查缺失信息）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">你原本需要看到什么信息，才能第一次就做对？</p>
+              <p class="prompt-text is-en" hidden>What would you have needed to see to get this right the first time?</p>
+            </div>
+
+            <p>那可能是一份日志、一个工单，或一份 Claude 访问不到的设计文档。只要把这个资源一次性接进来，该项目后续的所有任务都能从中受益。</p>
+
+            <div class="good-to-know">
+              <p style="margin:0"><strong>实用提醒：</strong>尽量把 <code>CLAUDE.md</code> 控制在约 200 行以内（过长会降低遵循效果）。如果是完整的操作流程，应该让它写成 skill。两者都存放在仓库中，因此云端会话也会一并继承。记得定期清理 <code>CLAUDE.md</code>，至少在切换新模型时清理一次。使用 <a href="https://code.claude.com/docs/en/memory#audit-your-instruction-files" target="_blank" rel="noopener noreferrer"><strong>/doctor prompt-audit</strong></a> <code>CLAUDE.md</code> 命令可以查看哪些行建议删除或改写以及原因，在你批准前不会修改任何内容。</p>
+            </div>
+
+            <p class="doc-links">延伸阅读：<a href="https://code.claude.com/docs/en/memory#when-to-add-to-claude-md" target="_blank" rel="noopener noreferrer">何时向 CLAUDE.md 添加内容</a>。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136027204689760256.jpg" alt="添加 CLAUDE.md 规则的 Claude Code 真实会话示意图" width="1520" height="1120">
+              <figcaption>Claude Code 真实会话示意图，来自一个简单的示例项目。</figcaption>
+            </figure>
+          </section>
+
+          <!-- Tip 8 -->
+          <section id="tip-8" class="tip-section">
+            <h2 class="tip-heading"><span class="tip-num-badge">08</span><span>用大白话告诉自动模式（auto mode）什么能做、什么不能做</span></h2>
+
+            <p>如果你正在使用自动模式（auto mode，即由 Claude 自主决定操作，可在输入框下方的模式选择器中切换），就应该像带新同事一样，用平实的自然语言告诉它哪些事可以做、哪些事不能做。比如，它可不会凭空知道「这个项目里的某个目录绝对不能替换」。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136196773458870272.jpg" alt="第 8 条建议图示：用大白话告诉自动模式什么能做、什么不能做" width="3840" height="2160">
+            </figure>
+
+            <p>你可以用 <code>soft_deny</code> 告诉自动模式不要做什么，用 <code>allow</code> 放行那些它经常卡住的常规操作。软规则（soft rules）在你针对某次具体操作明确要求时可以被覆盖；硬规则（<code>hard_deny</code>）则不可覆盖。</p>
+
+            <div class="code-card">
+              <div class="snippet-bar">
+                <span>json · ~/.claude/settings.json</span>
+                <button class="copy-btn" type="button" data-copy-target="code-tip8">复制</button>
+              </div>
+              <pre><code id="code-tip8">{
+  "autoMode": {
+    "soft_deny": [
+      "$defaults",
+      "Deleting or rewriting anything under data/tide-archive/"
+    ],
+    "allow": [
+      "$defaults",
+      "Restarting the harbor-log dev server on port 4000"
+    ]
+  }
+}</code></pre>
+            </div>
+
+            <div class="good-to-know">
+              <p style="margin:0"><strong>实用提醒：</strong>务必在列表里保留 <code>"$defaults"</code>，以免不小心覆盖掉默认安全行为。请把它配置在 <code>~/.claude/settings.json</code> 里（不是项目级的 <code>settings.json</code>，后者会被忽略），桌面端应用和终端都会从这里读取。云端会话无法读取你本机的这个文件，因为在另一台机器上运行，所以你需要把这条规则作为普通句子写进仓库根目录的 <code>CLAUDE.md</code> 里——自动模式同样会把那里的内容纳入考量。</p>
+            </div>
+
+            <p>最后，如果某个目录你永远不想让它编辑，最好不要只靠 <code>soft_deny</code>。自动模式通常会直接放行项目内的文件编辑而不去核对这些规则。请额外加一条 permissions deny 规则，例如 <code>Edit(data/tide-archive/**)</code>，并提交到仓库的 <code>.claude/settings.json</code> 中，这样使用该仓库的云端会话也会生效。同时保留 <code>soft_deny</code> 规则，因为它还能覆盖像 <code>rm</code> 这样的 shell 命令。</p>
+
+            <p>在终端中，你也可以在 <code>/permissions</code> 下的 Auto mode 标签页里进行配置，或者直接运行 <a href="https://code.claude.com/docs/en/auto-mode-config" target="_blank" rel="noopener noreferrer"><code>/auto-mode-setup</code></a> 生成一份初稿。</p>
+
+            <p class="doc-links">延伸阅读：<a href="https://code.claude.com/docs/en/auto-mode-config" target="_blank" rel="noopener noreferrer">配置自动模式</a>。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136027278241062913.jpg" alt="自动模式规则如何生效的示意图（改编自官方文档）" width="1520" height="1200">
+              <figcaption>改编自官方文档。本例展示了这些规则如何协同生效。</figcaption>
+            </figure>
+          </section>
+
+          <!-- Tip 9 -->
+          <section id="tip-9" class="tip-section">
+            <h2 class="tip-heading"><span class="tip-num-badge">09</span><span>把长任务交给云端，然后合上笔记本</span></h2>
+
+            <p>如果你要跑一个耗时很长的任务，完全没必要占着你的笔记本。直接<a href="https://claude.dev/blog/claude-code-in-the-cloud/" target="_blank" rel="noopener noreferrer">在云端启动它</a>（在桌面端应用中发起会话时，在 Cloud 下选择一个环境），这样就算合上笔记本，任务也会在后台持续运行，你随时可以在 claude.ai 或手机上查看进度。如果任务已经在本地跑到一半，点开会话标题旁的 <code>⋯</code> 菜单，选择 <strong>Continue in cloud</strong>（在云端继续）即可。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136197397227413504.jpg" alt="第 9 条建议图示：把长任务交给云端，然后合上笔记本" width="3840" height="2160">
+            </figure>
+
+            <p>你可以同时并行运行很多会话，因为每个会话都在各自独立的仓库副本上工作。如果你只想和一个 Claude 对话，而不是同时盯着八个会话，可以使用 <a href="https://code.claude.com/docs/en/claude-projects" target="_blank" rel="noopener noreferrer">Project</a>：由你指定目标结果，让它负责拉起、管理并汇报各个会话的进展（Projects 目前处于 beta 阶段，正在逐步推出）。我们团队里现在很多人 90% 以上的工作都是这样完成的。</p>
+
+            <div class="code-card">
+              <div class="snippet-bar">
+                <span>plaintext</span>
+                <button class="copy-btn" type="button" data-copy-target="code-tip9">复制</button>
+              </div>
+              <pre><code id="code-tip9">Fix the flaky test in auth.spec.ts</code></pre>
+            </div>
+
+            <div class="good-to-know">
+              <p style="margin:0"><strong>实用提醒：</strong>GitHub 只需要连接一次。只要先推送代码，云端就能从 GitHub 拉取当前分支。从桌面端迁移到云端时，Claude 会收到一份对话摘要，弹窗也会明确提示是否会一并传输文件。</p>
+            </div>
+
+            <p>如果某项任务必须跑在你本机上，但你又不想守在屏幕前盯着，可以用 Remote Control 在手机上监控。在会话中输入 <strong>/rc</strong> 即可，桌面端应用和终端都支持。前提是保持笔记本开机且会话处于活跃状态（毕竟它运行在你的笔记本上）。同时请确保你使用的是 Claude 账号登录（而非 API Key）；如果你使用的是 Team 或 Enterprise 版，请确认管理员已启用 Remote Control。</p>
+
+            <p>在终端里，使用 <strong>claude --cloud "Fix the flaky test in auth.spec.ts"</strong> 启动云端任务，用 <strong>/desktop</strong> 将会话转到桌面端应用，用 <code>claude --teleport</code> 将云端会话拉回终端。执行拉回前，请确保本地改动已 commit 或 stash、当前位于同一个仓库，且 Claude 已经推送了它的分支。</p>
+
+            <p class="doc-links">官方文档：<a href="https://code.claude.com/docs/en/claude-code-on-the-web" target="_blank" rel="noopener noreferrer">云端会话</a>、<a href="https://code.claude.com/docs/en/desktop" target="_blank" rel="noopener noreferrer">桌面端</a>、<a href="https://code.claude.com/docs/en/remote-control" target="_blank" rel="noopener noreferrer">Remote Control</a>。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136027348638318592.jpg" alt="云端会话与多端接力示意图（绘制自官方文档）" width="1520" height="1200">
+              <figcaption>本例绘制自官方文档。</figcaption>
+            </figure>
+
+            <p>最近我也越来越喜欢用语音而不是打字和 Claude 交流。<a href="https://claude.com/resources/articles/claude-duet-waitlist-lifted" target="_blank" rel="noopener noreferrer">Claude Duet</a> 和 Claude Code 的语音支持在这方面体验很棒。我很享受出门散个步、顺手理好几个想法，等散步回来时 PR 和视频预览就已经准备就绪的感觉。Duet 特别适合主动推进类工作，做完就会通知你，非常值得一试。</p>
+          </section>
+
+          <!-- Tip 10 -->
+          <section id="tip-10" class="tip-section">
+            <h2 class="tip-heading"><span class="tip-num-badge">10</span><span>自动化周期性的杂务</span></h2>
+
+            <p>有些杂务永远干不完：测试会挂、文档会过时、死代码永远清理不完。如果同一件杂务你已经让 Claude 干过两次了，那就把它设成云端每周定时任务，让它在你合上笔记本的时候自己跑起来。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136198214923829248.jpg" alt="第 10 条建议图示：自动化周期性的杂务" width="3840" height="2160">
+            </figure>
+
+            <p>在桌面端应用侧边栏的 <strong>Scheduled</strong>（定时任务）下就能找到入口。点击 <strong>New task</strong>，选择 <strong>Cloud</strong>，选定仓库，然后设置为每周一上午 9 点执行。提示词可以这样写：</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制提示词（定时任务）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">检查我们最近的 CI 运行记录，挑出一个最不稳定且目前还没有对应 PR 的测试。修复它的根因。然后发起一个草稿 PR，展示它之前失败的证据，以及现在连续通过 20 次的结果。如果没找到这样的测试，或者无法复现，就不要创建 PR，只告诉我你检查了哪些内容。</p>
+              <p class="prompt-text is-en" hidden>Go through our recent CI runs and pick the flakiest test that doesn't have an open pull request yet. Fix its root cause. Then open a draft pull request showing that it failed before, and passes 20 times in a row now. If you can't find one, or can't reproduce it, skip the pull request and tell me what you checked.</p>
+            </div>
+
+            <p>最适合拿来练手的第一个杂务，应该是那种枯燥、容易审查、且永远不会真正终结的活。先在一个仓库里自动化一项任务。如果它提了个糟糕的 PR，你可以手动修好这一个，但别忘了同时让 Claude 更新它的任务指令，否则下周还得重来一遍。</p>
+
+            <div class="good-to-know">
+              <p style="margin:0"><strong>实用提醒：</strong>你不需要把它们全部合并！在几周时间里，Boris Cherny 的每日定时杂务在多个应用里创建了 388 个 PR，其中 180 个被合并——而且全都有真人审查。使用该功能需要 Claude 订阅和 GitHub 仓库，会消耗你的用量配额。Claude 在 GitHub 上的一切操作都会挂在你的名下。默认会挂载你所有的连接器（connectors），记得移除这个任务用不到的连接器。另外，该功能目前仍处于研究预览阶段。习惯用终端？对应的命令是 <strong>/schedule</strong>。</p>
+            </div>
+
+            <p class="doc-links">官方文档：<a href="https://code.claude.com/docs/en/routines" target="_blank" rel="noopener noreferrer">Scheduled tasks（定时任务）</a>。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136027403478867968.jpg" alt="Claude Code 定时任务功能示意图" width="1520" height="1520">
+            </figure>
+          </section>
+
+          <!-- Tip 11 -->
+          <section id="tip-11" class="tip-section">
+            <h2 class="tip-heading"><span class="tip-num-badge">11</span><span>让 Claude 把 Pull Request 准备好，你只负责合并</span></h2>
+
+            <p>假设你已经改完代码了。但最磨人的往往是最后这一段：创建 PR、等测试、改个拼写错误、再等测试、回复评审评论……<strong>/ship</strong> 能帮你把代码从本地一路送到「待合并」状态，最后由你拍板合并。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136191301846794240.jpg" alt="第 11 条建议图示：让 Claude 把 Pull Request 准备好，你只负责合并" width="3000" height="2625">
+            </figure>
+
+            <p>注意：先运行一次 <code>git status</code>，因为 <code>/ship</code> 可能会提交所有未提交的改动，包括你忘删的临时文件。另外，<code>/ship</code> 只会检查文件名里有没有敏感信息，而不会检查文件内容。（在桌面端应用里，<code>git status</code> 在 Terminal 面板里跑，<code>/ship</code> 在聊天框里输入。）</p>
+
+            <div class="code-card">
+              <div class="snippet-bar">
+                <span>shell</span>
+                <button class="copy-btn" type="button" data-copy-target="code-tip11">复制</button>
+              </div>
+              <pre><code id="code-tip11">git status
+/ship</code></pre>
+            </div>
+
+            <div class="good-to-know">
+              <p style="margin:0"><strong>实用提醒：</strong>在桌面端上它可能会先弹出一张确认卡片，在你点击 Allow（允许）之前不会提交或推送任何内容。记住要保持会话打开、电脑唤醒，且当前位于目标分支上。想做轻量级审查可用 <code>/ship low</code>，要停止则用 <code>/ship stop</code>。务必先关闭 auto-merge（自动合并），防止检查一通过 PR 就自动合进去了。虽然 Claude Code 会拦截 Claude 自己在无人值守时执行的 merge 命令，但这并非绝对保证；如果你特别在意这点，请开启分支保护。</p>
+            </div>
+
+            <p>那云端呢？目前云端还没有 <code>/ship</code>。你可以在会话里直接创建 Pull Request，然后在 Changes 卡片里打开标题旁的 <code>⋯</code> 菜单，开启 <strong>Auto-fix</strong>（自动修复）。这样即便合上了笔记本，Claude 也会自动响应失败的检查和评审评论。前提是你的仓库已安装了 Claude GitHub App。</p>
+
+            <p>对于 GitHub，此功能需要 Claude Code 2.1.333 及以上版本（Windows 为 2.1.339）并已登录 GitHub CLI。<code>/ship</code> 不会在公开仓库里自动提交，因此在公开仓库中你需要自己在分支上提交（这种情况下请在终端里使用 <code>/ship</code>，因为桌面端应用不会往公开仓库推送）。对于 GitLab、Bitbucket 和 Azure DevOps，需要 2.1.348 及以上版本；如果你使用的是 API Key 或云厂商通道，在那些平台上目前只能获得审查功能和受限的监控能力。</p>
+
+            <p class="doc-links">官方文档：<a href="https://code.claude.com/docs/en/ship-command" target="_blank" rel="noopener noreferrer">/ship</a>、<a href="https://code.claude.com/docs/en/claude-code-on-the-web#auto-fix-pull-requests" target="_blank" rel="noopener noreferrer">Auto-fix</a>。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136027727820177408.jpg" alt="/ship 与云端 Auto-fix 流程示意图（绘制自官方文档）" width="1520" height="1120">
+              <figcaption>绘制自官方文档。</figcaption>
+            </figure>
+          </section>
+
+          <!-- Tip 12 -->
+          <section id="tip-12" class="tip-section">
+            <h2 class="tip-heading"><span class="tip-num-badge">12</span><span>在它完工前，先决定你要审查什么</span></h2>
+
+            <p>长时间运行的任务产出的改动量，往往超出你有时间逐行通读的上限。所以在正式看代码之前，先让 Claude 把它的产出、遗漏项和关键决策梳理出来。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136199444425216000.jpg" alt="第 12 条建议图示：在它完工前，先决定你要审查什么" width="3840" height="2160">
+            </figure>
+
+            <p>可以直接用这段提示词：</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制提示词（审查前置清单）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">在我看代码之前：这批改动里，如果出错了，哪些最难回滚？针对每一项改动，给我看你运行了哪些验证。然后列出你没有检查的部分，以及你做了哪些我应该知道的决策。</p>
+              <p class="prompt-text is-en" hidden>Before I read the code: which of these changes would be hardest to undo if it's wrong? For each change, show me what you ran to check it. Then list what you didn't check, and any decision you made that I should know about.</p>
+            </div>
+
+            <p>在第 3 条建议的导出优化里，Claude 说明自己只用同一组数据对比了新旧版本。它还提到了原代码里一个颇有意思的细节：如果两个站点同名，同一分钟的数据会被合并到同一行——因为提示词要求输出保持完全一致，所以它保留了这个行为。这两点在合并前都值得知晓；但别忘了，这仍旧是 Claude 的一面之词，最好亲自复跑其中至少一项检查。</p>
+
+            <p>接着，点击 Changes 卡片里的行数统计（例如 <code>+12 -1</code>），在对话旁打开 diff 视图。把鼠标悬停在某一行上并点击 <code>+</code> 即可添加评论，发送后 Claude 就会逐条处理。与其把 Claude 写的每一行代码从头读到尾，不如把精力集中在那些难以回滚或代价高昂的改动上（例如鉴权、计费、数据删除、数据库迁移）。至于其余改动，就交给第 1、5、6 条的自动化验证去兜底。</p>
+
+            <p>顺带一提，如果你想在它干活的半路上顺便问个问题，可以按 <code>Cmd+;</code>（Windows 上是 <code>Ctrl+;</code>）或输入 <strong>/btw</strong> 打开旁路对话。它能读到当前会话至今的上下文，但回答不会污染主对话。</p>
+
+            <div class="good-to-know">
+              <p style="margin:0"><strong>实用提醒：</strong>在云端会话里，diff 视图有时会漏掉尚未推送的改动，记得让 Claude 先 commit 并 push。在终端中，<strong>/diff</strong> 可以在侧边栏里打开改动列表——前提是处于 git 仓库中、开启全屏模式（<strong>/tui</strong> fullscreen），且终端宽度至少为 110 列。</p>
+            </div>
+
+            <p class="doc-links">官方文档：<a href="https://code.claude.com/docs/en/desktop#review-changes-with-diff-view" target="_blank" rel="noopener noreferrer">在桌面端应用中审查改动</a>、<a href="https://code.claude.com/docs/en/interactive-mode#review-changes-with-/diff" target="_blank" rel="noopener noreferrer">/diff</a>。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2136027789006667776.jpg" alt="Claude Code 审查前置清单真实运行示意图" width="2120" height="1560">
+              <figcaption>示意图，来自一次真实运行。</figcaption>
+            </figure>
+          </section>
+
+          <!-- Conclusion -->
+          <section id="conclusion" class="tip-section">
+            <h2 class="tip-heading"><span>结语</span></h2>
+
+            <p>每次完成一个大任务后，复盘一下自己在哪些地方仍不得不亲自介入帮 Claude 兜底——也许是粘贴了一段日志，也许是临时拍了个板（其实本可以提前写下来）。只要补齐那一个短板，下次就能向更大的目标迈进。</p>
+
+            <p>记下一份「之前没跑通的事」的清单，等新模型发布时再拿出来重测一遍。不要因为你预设 Claude 会失败，就默认把任务拆小缩水。把完整的目标提出来，和它一起探寻真正的边界。</p>
+
+            <p>希望这篇文章对你有所帮助！</p>
+
+            <div class="pangram-card">
+              <div class="pangram-label">原文 AI 文本检测徽章（Pangram）</div>
+              <img src="assets/img_2136035925310459904.png" alt="Pangram 检测结果：Human-Written（AI 5%，AI-assisted 0%，Human 95%）" width="848" height="296">
+            </div>
+          </section>
+        </article>
+
+        <footer class="article-footer">
+          <span>原文作者：<a href="https://x.com/addyosmani" target="_blank" rel="noopener noreferrer">Addy Osmani (@addyosmani)</a></span>
+          <span>原文链接：<a href="https://x.com/addyosmani/status/2136723307953262903" target="_blank" rel="noopener noreferrer">How to hand Claude Code bigger work</a></span>
+          <span>本页为中文翻译版，保留全部原图与官方文档链接</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- 图片放大预览灯箱 -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览" aria-hidden="true">
+    <button id="lightbox-close" class="lightbox-close" type="button" aria-label="关闭预览">×</button>
+    <img id="lightbox-img" src="" alt="">
+    <p id="lightbox-caption" class="lightbox-caption"></p>
+  </div>
+
+  <script>
+    (function () {
+      const body = document.body;
+      const openBtn = document.getElementById('menu-open-btn');
+      const closeBtn = document.getElementById('menu-close-btn');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const navLinks = Array.from(document.querySelectorAll('.nav-link[data-section]'));
+      const progressFill = document.getElementById('progress-fill');
+      const progressPct = document.getElementById('progress-pct');
+
+      const isMobile = () => window.matchMedia('(max-width: 960px)').matches;
+
+      openBtn.setAttribute('aria-expanded', String(!isMobile()));
+      window.addEventListener('resize', () => {
+        const expanded = isMobile()
+          ? body.classList.contains('sidebar-open')
+          : !body.classList.contains('sidebar-collapsed');
+        openBtn.setAttribute('aria-expanded', String(expanded));
+      });
+
+      function setMenuOpen(open) {
+        if (isMobile()) {
+          body.classList.toggle('sidebar-open', open);
+          openBtn.setAttribute('aria-expanded', String(open));
+        } else {
+          body.classList.toggle('sidebar-collapsed', !open);
+          openBtn.setAttribute('aria-expanded', String(open));
+        }
+      }
+
+      openBtn.addEventListener('click', () => {
+        setMenuOpen(true);
+      });
+
+      closeBtn.addEventListener('click', () => {
+        setMenuOpen(false);
+      });
+
+      backdrop.addEventListener('click', () => {
+        body.classList.remove('sidebar-open');
+        openBtn.setAttribute('aria-expanded', 'false');
+      });
+
+      // 移动端点击目录项后自动关闭抽屉
+      navLinks.forEach((link) => {
+        link.addEventListener('click', () => {
+          if (isMobile()) {
+            body.classList.remove('sidebar-open');
+            openBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      });
+
+      // 动态统计字数（中文汉字 + 英文单词数）与阅读时长
+      function computeWordStats() {
+        const article = document.getElementById('article-body');
+        if (!article) return;
+
+        // 克隆节点并移除 UI 控件与隐藏的英文对照文本，只统计中文译文实际阅读内容
+        const clone = article.cloneNode(true);
+        clone.querySelectorAll('.snippet-bar, .prompt-text[hidden], figcaption, .pangram-label').forEach((el) => el.remove());
+
+        const text = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+        const cjkMatches = text.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || [];
+        const latinWords = text.match(/[A-Za-z0-9_./+-]+/g) || [];
+        const totalWordUnits = cjkMatches.length + latinWords.length;
+        const totalChars = text.replace(/\s/g, '').length;
+        const minutes = Math.max(1, Math.round(totalWordUnits / 400));
+
+        const imgs = document.querySelectorAll('.article-figure img, .pangram-card img').length;
+        const prompts = document.querySelectorAll('.prompt-card').length;
+        const codes = document.querySelectorAll('.code-card').length;
+
+        const zhCountEl = document.getElementById('stat-zh-count');
+        const zhCharsEl = document.getElementById('stat-zh-chars');
+        const readTimeEl = document.getElementById('stat-read-time');
+        const assetsEl = document.getElementById('stat-assets-summary');
+
+        if (zhCountEl) zhCountEl.textContent = totalWordUnits.toLocaleString('zh-CN') + ' 字';
+        if (zhCharsEl) zhCharsEl.textContent = totalChars.toLocaleString('zh-CN') + ' 非空字符（含代码）';
+        if (readTimeEl) readTimeEl.textContent = '约 ' + minutes + ' 分钟';
+        if (assetsEl) assetsEl.textContent = imgs + ' 张配图 · ' + (prompts + codes) + ' 段模板';
+      }
+
+      computeWordStats();
+
+      // 滚动进度条与当前章节高亮（Scroll-spy）
+      const sectionIds = navLinks.map((l) => l.dataset.section);
+      const sectionEls = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
+
+      function updateScrollUI() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const pct = Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100)));
+        progressFill.style.width = pct + '%';
+        progressPct.textContent = pct + '%';
+
+        // 选中当前视口顶部附近的章节
+        let activeId = sectionIds[0];
+        const threshold = scrollTop + 140;
+        for (const el of sectionEls) {
+          if (el.offsetTop <= threshold) {
+            activeId = el.id;
+          } else {
+            break;
+          }
+        }
+        if (scrollTop + window.innerHeight >= document.documentElement.scrollHeight - 40) {
+          activeId = sectionIds[sectionIds.length - 1];
+        }
+
+        navLinks.forEach((link) => {
+          const isMatch = link.dataset.section === activeId;
+          link.classList.toggle('is-active', isMatch);
+          if (isMatch) {
+            link.setAttribute('aria-current', 'true');
+          } else {
+            link.removeAttribute('aria-current');
+          }
+        });
+      }
+
+      let ticking = false;
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          requestAnimationFrame(() => {
+            updateScrollUI();
+            ticking = false;
+          });
+          ticking = true;
+        }
+      }, { passive: true });
+      updateScrollUI();
+
+      // 提示词卡片：中 / 英切换
+      document.querySelectorAll('[data-prompt-card]').forEach((card) => {
+        const buttons = card.querySelectorAll('.lang-btn');
+        const zhEl = card.querySelector('.prompt-text.is-zh');
+        const enEl = card.querySelector('.prompt-text.is-en');
+        buttons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const lang = btn.dataset.lang;
+            buttons.forEach((b) => b.classList.toggle('is-active', b === btn));
+            if (zhEl && enEl) {
+              zhEl.hidden = lang !== 'zh';
+              enEl.hidden = lang !== 'en';
+            }
+          });
+        });
+      });
+
+      // 复制按钮（代码块 + 提示词卡片）
+      async function copyText(text, btn) {
+        const origLabel = btn.dataset.origLabel || btn.textContent;
+        btn.dataset.origLabel = origLabel;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            throw new Error('clipboard unavailable');
+          }
+          btn.textContent = '已复制';
+          btn.classList.add('is-copied');
+        } catch (err) {
+          // 降级复制方案
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            btn.textContent = '已复制';
+            btn.classList.add('is-copied');
+          } catch (fallbackErr) {
+            btn.textContent = '请手动复制';
+          }
+        }
+        setTimeout(() => {
+          btn.textContent = origLabel;
+          btn.classList.remove('is-copied');
+        }, 1600);
+      }
+
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.copyTarget;
+          if (targetId) {
+            const el = document.getElementById(targetId);
+            if (el) copyText(el.textContent || '', btn);
+            return;
+          }
+          const card = btn.closest('[data-prompt-card]');
+          if (card) {
+            const visible = card.querySelector('.prompt-text:not([hidden])');
+            if (visible) copyText((visible.textContent || '').trim(), btn);
+          }
+        });
+      });
+
+      // 图片放大预览灯箱
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxCaption = document.getElementById('lightbox-caption');
+      const lightboxClose = document.getElementById('lightbox-close');
+
+      function openLightbox(img) {
+        lightboxImg.src = img.currentSrc || img.src;
+        lightboxImg.alt = img.alt || '';
+        const fig = img.closest('figure');
+        const cap = fig ? fig.querySelector('figcaption') : null;
+        lightboxCaption.textContent = cap ? cap.textContent : img.alt || '';
+        lightbox.classList.add('is-open');
+        lightbox.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove('is-open');
+        lightbox.setAttribute('aria-hidden', 'true');
+        lightboxImg.src = '';
+        document.body.style.overflow = '';
+      }
+
+      document.querySelectorAll('.cover-figure img, .article-figure img, .pangram-card img').forEach((img) => {
+        img.addEventListener('click', () => openLightbox(img));
+      });
+
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox || e.target === lightboxClose) closeLightbox();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && lightbox.classList.contains('is-open')) {
+          closeLightbox();
+        }
+      });
+    })();
+  </script>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const themeBtns = Array.from(document.querySelectorAll('[data-theme-toggle]'));
+      function getEffectiveTheme() {
+        const explicit = root.dataset.theme;
+        if (explicit === 'light' || explicit === 'dark') return explicit;
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      function syncThemeLabels() {
+        const isDark = getEffectiveTheme() === 'dark';
+        const label = isDark ? '切换为浅色模式' : '切换为暗色模式';
+        themeBtns.forEach((btn) => {
+          btn.setAttribute('aria-label', label);
+          btn.setAttribute('title', label);
+          btn.setAttribute('aria-pressed', String(isDark));
+        });
+      }
+      themeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = getEffectiveTheme() === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = next;
+          try { localStorage.setItem('oa-article-theme', next); } catch (_) {}
+          syncThemeLabels();
+        });
+      });
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeLabels);
+      syncThemeLabels();
+    })();
+  </script>
+</body>
+</html>

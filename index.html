@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Claude Code 工程实践译文集</title>
+  <meta name="description" content="精选 Anthropic 官方文档、核心团队成员与一线工程师关于 AI 编程智能体工作流、任务拆解、验证、测试与代码审查的深度中文译本。">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('oa-article-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --ground: #f6f3ec;
+      --surface: #fdfcf9;
+      --surface-muted: #eee9de;
+      --surface-code: #1d1c19;
+      --ink: #1b1916;
+      --ink-secondary: #4a453e;
+      --ink-quiet: #696257;
+      --line: #ded7c9;
+      --line-strong: #c8bfb0;
+      --accent: #c96442;
+      --accent-hover: #b15435;
+      --accent-soft: #f3e4dc;
+      --ok: #266b4e;
+      --ok-soft: #e2efe8;
+
+      --font-sans: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font-serif: ui-serif, Georgia, "Songti SC", "STSong", "Noto Serif SC", serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --ground: #171614;
+        --surface: #201f1c;
+        --surface-muted: #292723;
+        --surface-code: #12110f;
+        --ink: #ece8df;
+        --ink-secondary: #c7c1b6;
+        --ink-quiet: #9d968a;
+        --line: #34312c;
+        --line-strong: #4a453e;
+        --accent: #e08262;
+        --accent-hover: #ea9476;
+        --accent-soft: #3a2620;
+        --ok: #6cc29b;
+        --ok-soft: #1b3127;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --ground: #171614;
+      --surface: #201f1c;
+      --surface-muted: #292723;
+      --surface-code: #12110f;
+      --ink: #ece8df;
+      --ink-secondary: #c7c1b6;
+      --ink-quiet: #9d968a;
+      --line: #34312c;
+      --line-strong: #4a453e;
+      --accent: #e08262;
+      --accent-hover: #ea9476;
+      --accent-soft: #3a2620;
+      --ok: #6cc29b;
+      --ok-soft: #1b3127;
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--ground);
+      color: var(--ink);
+      line-height: 1.65;
+    }
+
+    .page-shell {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 40px 24px 80px;
+    }
+
+    /* Header */
+    .site-header {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      padding-bottom: 30px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .theme-toggle-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .icon-sun { display: none; }
+    .icon-moon { display: inline-block; }
+    :root[data-theme="dark"] .icon-sun { display: inline-block; }
+    :root[data-theme="dark"] .icon-moon { display: none; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .icon-sun { display: inline-block; }
+      :root:not([data-theme="light"]) .icon-moon { display: none; }
+    }
+
+    .site-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 4.2vw, 40px);
+      line-height: 1.2;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .site-subtitle {
+      margin: 0;
+      max-width: 720px;
+      font-size: 15.5px;
+      color: var(--ink-secondary);
+      line-height: 1.75;
+    }
+
+    .site-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      padding-top: 4px;
+      font-size: 13px;
+      color: var(--ink-quiet);
+      font-family: var(--font-mono);
+    }
+
+    .site-stats strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Toolbar: Search + Tag Filters */
+    .toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin: 26px 0 28px;
+    }
+
+    .search-box {
+      position: relative;
+      max-width: 420px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-quiet);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 36px 0 38px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--ink-quiet);
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-quiet);
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-clear.is-visible {
+      display: inline-flex;
+    }
+
+    .search-clear:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+    }
+
+    .tag-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tag-pill:hover {
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
+
+    .tag-pill.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .tag-count {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.8;
+    }
+
+    /* Article List */
+    .article-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    .article-card {
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      overflow: hidden;
+      transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .article-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(27, 25, 22, 0.06);
+    }
+
+    :root[data-theme="dark"] .article-card:hover {
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+    }
+
+    .article-card[hidden] {
+      display: none;
+    }
+
+    .card-link {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      text-decoration: none;
+      color: inherit;
+      min-height: 176px;
+    }
+
+    .card-thumb {
+      position: relative;
+      background: var(--surface-muted);
+      border-right: 1px solid var(--line);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+
+    .article-card:hover .card-thumb img {
+      transform: scale(1.03);
+    }
+
+    .card-thumb-typo {
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 20px;
+      background: linear-gradient(135deg, var(--surface-muted) 0%, var(--accent-soft) 100%);
+    }
+
+    .typo-num {
+      font-family: var(--font-mono);
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--accent);
+      opacity: 0.9;
+    }
+
+    .typo-en {
+      font-family: var(--font-serif);
+      font-size: 13.5px;
+      line-height: 1.45;
+      color: var(--ink-secondary);
+      font-style: italic;
+    }
+
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      padding: 20px 24px;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .card-top-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-index {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .card-tag {
+      font-size: 12px;
+      color: var(--ink-quiet);
+      background: var(--surface-muted);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 500;
+    }
+
+    .card-title {
+      margin: 2px 0 0;
+      font-family: var(--font-serif);
+      font-size: 20px;
+      line-height: 1.35;
+      font-weight: 700;
+      color: var(--ink);
+      transition: color 0.15s ease;
+    }
+
+    .article-card:hover .card-title {
+      color: var(--accent);
+    }
+
+    .card-en {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 13px;
+      font-style: italic;
+      color: var(--ink-quiet);
+    }
+
+    .card-desc {
+      margin: 2px 0 0;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-meta {
+      margin-top: auto;
+      padding-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--ink-quiet);
+      font-family: var(--font-mono);
+    }
+
+    .meta-author {
+      font-family: var(--font-sans);
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    .meta-dot {
+      opacity: 0.5;
+    }
+
+    .card-arrow {
+      margin-left: auto;
+      font-family: var(--font-sans);
+      font-weight: 600;
+      color: var(--accent);
+      opacity: 0.85;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .article-card:hover .card-arrow {
+      transform: translateX(3px);
+      opacity: 1;
+    }
+
+    .empty-state {
+      display: none;
+      padding: 48px 24px;
+      text-align: center;
+      border-radius: var(--radius-lg);
+      border: 1px dashed var(--line-strong);
+      color: var(--ink-quiet);
+      font-size: 14.5px;
+    }
+
+    .empty-state.is-visible {
+      display: block;
+    }
+
+    .site-footer {
+      margin-top: 56px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--ink-quiet);
+    }
+
+    .site-footer a {
+      color: var(--ink-secondary);
+      text-decoration: none;
+    }
+
+    .site-footer a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    @media (max-width: 720px) {
+      .page-shell {
+        padding: 24px 16px 60px;
+      }
+
+      .card-link {
+        grid-template-columns: 1fr;
+      }
+
+      .card-thumb {
+        height: 168px;
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .card-body {
+        padding: 16px 18px 18px;
+      }
+
+      .card-title {
+        font-size: 18px;
+      }
+
+      .search-box {
+        max-width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="header-top">
+        <span class="eyebrow">DEV WORKFLOW READS · 中文译本合集</span>
+        <button class="theme-toggle-btn" type="button" data-theme-toggle aria-label="切换浅色或暗色模式">
+          <svg class="icon-moon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+          </svg>
+          <svg class="icon-sun" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="8" cy="8" r="2.8" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+          <span class="theme-label">切换主题</span>
+        </button>
+      </div>
+      <h1 class="site-title">Claude Code 工程实践译文集</h1>
+      <p class="site-subtitle">精选 Anthropic 官方文档、核心团队成员与一线工程师关于 AI 编程智能体工作流、任务拆解、验证、测试与代码审查的深度中文译本。</p>
+      <div class="site-stats">
+        <span>共 <strong>9</strong> 篇译本</span>
+        <span>累计约 <strong>5.1 万字</strong></span>
+        <span>总计阅读约 <strong>149</strong> 分钟</span>
+        <span>最近更新 <strong>2026-12-28</strong></span>
+      </div>
+    </header>
+
+    <section class="toolbar" aria-label="筛选与搜索">
+      <div class="search-box">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <circle cx="7.2" cy="7.2" r="4.8" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M11 11l3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <input id="search-input" class="search-input" type="search" placeholder="搜索文章标题、作者或关键词…" autocomplete="off">
+        <button id="search-clear" class="search-clear" type="button" aria-label="清空搜索">×</button>
+      </div>
+      <div class="tag-bar" role="tablist" aria-label="主题分类">
+        <button class="tag-pill is-active" type="button" data-tag="all"><span>全部文章</span><span class="tag-count">9</span></button>
+        <button class="tag-pill" type="button" data-tag="官方实践与工作流"><span>官方实践与工作流</span><span class="tag-count">3</span></button>
+        <button class="tag-pill" type="button" data-tag="任务拆解与构建实战"><span>任务拆解与构建实战</span><span class="tag-count">2</span></button>
+        <button class="tag-pill" type="button" data-tag="验证、测试与代码审查"><span>验证、测试与代码审查</span><span class="tag-count">3</span></button>
+        <button class="tag-pill" type="button" data-tag="范式思考"><span>范式思考</span><span class="tag-count">1</span></button>
+      </div>
+    </section>
+
+    <main id="article-list" class="article-list">
+      <article class="article-card" data-tag="官方实践与工作流" data-search="claude code 最佳实践 best practices for claude code anthropic 官方文档 官方实践与工作流 anthropic 官方文档《best practices for claude code》完整中文译本：系统讲解确定性与非确定性指令、如何为 claude 补充上下文与 claude.md/skills、构建可运行的验证与 stop hook、用权限规则与沙箱强制约束、调整默认模型与子代理成本、会话引导及无人值守运行方案。">
+        <a class="card-link" href="posts/claude-code-best-practices/">
+          <div class="card-thumb card-thumb-typo" aria-hidden="true"><span class="typo-num">01</span><span class="typo-en">Best practices for Claude Code</span></div>
+          <div class="card-body">
+            <div class="card-top-row">
+              <span class="card-index">01</span>
+              <span class="card-tag">官方实践与工作流</span>
+            </div>
+            <h2 class="card-title">Claude Code 最佳实践</h2>
+            <p class="card-en">Best practices for Claude Code</p>
+            <p class="card-desc">Anthropic 官方文档《Best practices for Claude Code》完整中文译本：系统讲解确定性与非确定性指令、如何为 Claude 补充上下文与 CLAUDE.md/Skills、构建可运行的验证与 Stop Hook、用权限规则与沙箱强制约束、调整默认模型与子代理成本、会话引导及无人值守运行方案。</p>
+            <div class="card-meta">
+              <span class="meta-author">Anthropic 官方文档</span><span class="meta-dot">·</span>
+              <span>约 35 分钟</span>
+              <span class="meta-dot">·</span>
+              <span>11.8k 字</span>
+              <span class="card-arrow" aria-hidden="true">阅读全文 →</span>
+            </div>
+          </div>
+        </a>
+      </article>
+      <article class="article-card" data-tag="官方实践与工作流" data-search="claude code 创造者 boris 如今如何使用 claude code this is how i use claude code today boris cherny 官方实践与工作流 boris cherny（claude code 创造者）分享如今使用 claude code 的 12 条实践经验：projects 与 tag、云端运行、自动模式、自我验收、例行任务、目标导向提示词、mcp、代码库原则文档、自动化 pr 审查、性能优化、交互式制品与放大任务量级。含左侧固定目录导航、阅读进度条、开头字数统计与全部 9 张配图灯箱预览。">
+        <a class="card-link" href="posts/boris-how-i-use-claude-code/">
+          <div class="card-thumb"><img src="posts/boris-how-i-use-claude-code/assets/img/img-01.jpg" alt="Claude Code 创造者 Boris 如今如何使用 Claude Code" loading="lazy"></div>
+          <div class="card-body">
+            <div class="card-top-row">
+              <span class="card-index">02</span>
+              <span class="card-tag">官方实践与工作流</span>
+            </div>
+            <h2 class="card-title">Claude Code 创造者 Boris 如今如何使用 Claude Code</h2>
+            <p class="card-en">This is how I use Claude Code today</p>
+            <p class="card-desc">Boris Cherny（Claude Code 创造者）分享如今使用 Claude Code 的 12 条实践经验：Projects 与 Tag、云端运行、自动模式、自我验收、例行任务、目标导向提示词、MCP、代码库原则文档、自动化 PR 审查、性能优化、交互式制品与放大任务量级。含左侧固定目录导航、阅读进度条、开头字数统计与全部 9 张配图灯箱预览。</p>
+            <div class="card-meta">
+              <span class="meta-author">Boris Cherny</span><span class="meta-dot">·</span>
+              <span>约 10 分钟</span>
+              <span class="meta-dot">·</span>
+              <span>3.3k 字</span>
+              <span class="card-arrow" aria-hidden="true">阅读全文 →</span>
+            </div>
+          </div>
+        </a>
+      </article>
+      <article class="article-card" data-tag="官方实践与工作流" data-search="using claude code：html 出人意料的威力 using claude code: the unreasonable effectiveness of html thariq shihipar 官方实践与工作流 claude code 团队成员 thariq shihipar 分享为什么以及如何在日常开发中使用 html 取代 markdown 作为 claude code 的输出格式，以获得更高的信息密度、更强的可读性、更便捷的分享与双向交互体验。含完整中文译文、9 张原版配图、双语可复制 prompt 卡片、浅暗双模式与左侧目录导航。">
+        <a class="card-link" href="posts/unreasonable-effectiveness-of-html/">
+          <div class="card-thumb"><img src="posts/unreasonable-effectiveness-of-html/assets/fig-01-info-density.png" alt="Using Claude Code：HTML 出人意料的威力" loading="lazy"></div>
+          <div class="card-body">
+            <div class="card-top-row">
+              <span class="card-index">03</span>
+              <span class="card-tag">官方实践与工作流</span>
+            </div>
+            <h2 class="card-title">Using Claude Code：HTML 出人意料的威力</h2>
+            <p class="card-en">Using Claude Code: The unreasonable effectiveness of HTML</p>
+            <p class="card-desc">Claude Code 团队成员 Thariq Shihipar 分享为什么以及如何在日常开发中使用 HTML 取代 Markdown 作为 Claude Code 的输出格式，以获得更高的信息密度、更强的可读性、更便捷的分享与双向交互体验。含完整中文译文、9 张原版配图、双语可复制 Prompt 卡片、浅暗双模式与左侧目录导航。</p>
+            <div class="card-meta">
+              <span class="meta-author">Thariq Shihipar</span><span class="meta-dot">·</span>
+              <span>约 13 分钟</span>
+              <span class="meta-dot">·</span>
+              <span>3.9k 字</span>
+              <span class="card-arrow" aria-hidden="true">阅读全文 →</span>
+            </div>
+          </div>
+        </a>
+      </article>
+      <article class="article-card" data-tag="任务拆解与构建实战" data-search="如何把更大的任务交给 claude code how to hand claude code bigger work addy osmani 任务拆解与构建实战 addy osmani《how to hand claude code bigger work》完整中文译本，保留全部 26 张原图与 27 处官方文档链接。包含左侧章节导航菜单与阅读进度跟踪、文章开头中英文字数与阅读时长统计、每条建议的可复制提示词与命令卡片（支持中英切换）以及图片点击放大预览。">
+        <a class="card-link" href="posts/how-to-hand-claude-code-bigger-work/">
+          <div class="card-thumb"><img src="posts/how-to-hand-claude-code-bigger-work/assets/cover.jpg" alt="如何把更大的任务交给 Claude Code" loading="lazy"></div>
+          <div class="card-body">
+            <div class="card-top-row">
+              <span class="card-index">04</span>
+              <span class="card-tag">任务拆解与构建实战</span>
+            </div>
+            <h2 class="card-title">如何把更大的任务交给 Claude Code</h2>
+            <p class="card-en">How to hand Claude Code bigger work</p>
+            <p class="card-desc">Addy Osmani《How to hand Claude Code bigger work》完整中文译本，保留全部 26 张原图与 27 处官方文档链接。包含左侧章节导航菜单与阅读进度跟踪、文章开头中英文字数与阅读时长统计、每条建议的可复制提示词与命令卡片（支持中英切换）以及图片点击放大预览。</p>
+            <div class="card-meta">
+              <span class="meta-author">Addy Osmani</span><span class="meta-dot">·</span>
+              <span>约 20 分钟</span>
+              <span class="meta-dot">·</span>
+              <span>6.7k 字</span>
+              <span class="card-arrow" aria-hidden="true">阅读全文 →</span>
+            </div>
+          </div>
+        </a>
+      </article>
+      <article class="article-card" data-tag="任务拆解与构建实战" data-search="我如何使用 claude code 构建应用 how i use claude code to build apps addy osmani 任务拆解与构建实战 addy osmani《how i use claude code to build apps》完整中文译本，以圣诞滑雪游戏 shred the halls 为例介绍 10 条实战建议。保留全部 17 张原图、实机预告视频及 23 处链接，提供左侧目录与书签菜单（可收藏并跳转章节）、阅读进度条、开头中英文字数统计、中英切换可复制提示词卡片及图片放大预览。">
+        <a class="card-link" href="posts/how-i-use-claude-code-to-build-apps/">
+          <div class="card-thumb"><img src="posts/how-i-use-claude-code-to-build-apps/assets/cover.png" alt="我如何使用 Claude Code 构建应用" loading="lazy"></div>
+          <div class="card-body">
+            <div class="card-top-row">
+              <span class="card-index">05</span>
+              <span class="card-tag">任务拆解与构建实战</span>
+            </div>
+            <h2 class="card-title">我如何使用 Claude Code 构建应用</h2>
+            <p class="card-en">How I use Claude Code to build apps</p>
+            <p class="card-desc">Addy Osmani《How I use Claude Code to build apps》完整中文译本，以圣诞滑雪游戏 Shred The Halls 为例介绍 10 条实战建议。保留全部 17 张原图、实机预告视频及 23 处链接，提供左侧目录与书签菜单（可收藏并跳转章节）、阅读进度条、开头中英文字数统计、中英切换可复制提示词卡片及图片放大预览。</p>
+            <div class="card-meta">
+              <span class="meta-author">Addy Osmani</span><span class="meta-dot">·</span>
+              <span>约 19 分钟</span>
+              <span class="meta-dot">·</span>
+              <span>6.1k 字</span>
+              <span class="card-arrow" aria-hidden="true">阅读全文 →</span>
+            </div>
+          </div>
+        </a>
+      </article>
+      <article class="article-card" data-tag="验证、测试与代码审查" data-search="claude code 团队如何思考验证 how the claude code team thinks about verification claude code team 验证、测试与代码审查 《how the claude code team thinks about verification》的中文译本。介绍端到端测试、属性测试与差分测试如何帮助编程智能体凭证据验证工作，以及 claude code 团队如何保证验证器诚实可靠。含左侧固定目录导航、阅读进度条、浅色/暗色切换、开头字数统计与配图灯箱预览。">
+        <a class="card-link" href="posts/how-claude-code-team-thinks-about-verification/">
+          <div class="card-thumb"><img src="posts/how-claude-code-team-thinks-about-verification/assets/img/3c9c60f4b0696a20f33ef62b6ddcb99c322fd19c440c28de234a6c804f7912a4.png" alt="Claude Code 团队如何思考验证" loading="lazy"></div>
+          <div class="card-body">
+            <div class="card-top-row">
+              <span class="card-index">06</span>
+              <span class="card-tag">验证、测试与代码审查</span>
+            </div>
+            <h2 class="card-title">Claude Code 团队如何思考验证</h2>
+            <p class="card-en">How the Claude Code team thinks about verification</p>
+            <p class="card-desc">《How the Claude Code team thinks about verification》的中文译本。介绍端到端测试、属性测试与差分测试如何帮助编程智能体凭证据验证工作，以及 Claude Code 团队如何保证验证器诚实可靠。含左侧固定目录导航、阅读进度条、浅色/暗色切换、开头字数统计与配图灯箱预览。</p>
+            <div class="card-meta">
+              <span class="meta-author">Claude Code Team</span><span class="meta-dot">·</span>
+              <span>约 11 分钟</span>
+              <span class="meta-dot">·</span>
+              <span>3.9k 字</span>
+              <span class="card-arrow" aria-hidden="true">阅读全文 →</span>
+            </div>
+          </div>
+        </a>
+      </article>
+      <article class="article-card" data-tag="验证、测试与代码审查" data-search="面向编程智能体的测试 testing for coding agents addy osmani 验证、测试与代码审查 addy osmani《testing for coding agents》完整中文译本，保留封面图、全部 8 张正文配图与 pangram 原创度检测结果。涵盖类型检查与构建、单元测试、集成测试、端到端测试、基于属性的测试、tla+ 规范以及使用 claude code 构建 e2e 测试套件的 7 步可复制提示词（支持中英切换）。配有左侧章节目录菜单、阅读进度跟踪、文章开头中英文字数统计面板与图片点击放大灯箱。">
+        <a class="card-link" href="posts/testing-for-coding-agents/">
+          <div class="card-thumb"><img src="posts/testing-for-coding-agents/assets/cover.jpg" alt="面向编程智能体的测试" loading="lazy"></div>
+          <div class="card-body">
+            <div class="card-top-row">
+              <span class="card-index">07</span>
+              <span class="card-tag">验证、测试与代码审查</span>
+            </div>
+            <h2 class="card-title">面向编程智能体的测试</h2>
+            <p class="card-en">Testing for coding agents</p>
+            <p class="card-desc">Addy Osmani《Testing for coding agents》完整中文译本，保留封面图、全部 8 张正文配图与 Pangram 原创度检测结果。涵盖类型检查与构建、单元测试、集成测试、端到端测试、基于属性的测试、TLA+ 规范以及使用 Claude Code 构建 E2E 测试套件的 7 步可复制提示词（支持中英切换）。配有左侧章节目录菜单、阅读进度跟踪、文章开头中英文字数统计面板与图片点击放大灯箱。</p>
+            <div class="card-meta">
+              <span class="meta-author">Addy Osmani</span><span class="meta-dot">·</span>
+              <span>约 13 分钟</span>
+              <span class="meta-dot">·</span>
+              <span>4.5k 字</span>
+              <span class="card-arrow" aria-hidden="true">阅读全文 →</span>
+            </div>
+          </div>
+        </a>
+      </article>
+      <article class="article-card" data-tag="验证、测试与代码审查" data-search="claude code 团队如何做代码审查 how the claude code team does code review addy osmani, morgan westlee lunt &amp; qing wang 验证、测试与代码审查 addy osmani、morgan westlee lunt 与 qing wang 合著《how the claude code team does code review》完整中文译本，保留全部 4 张 svg 流程图/图表（已中文化）、1 张原版配图、1 张风险分级表及 16 处原文链接。提供左侧分级目录菜单与阅读进度跟踪、文章开头中英文字数与阅读时长统计，以及图片点击放大灯箱。">
+        <a class="card-link" href="posts/how-claude-code-team-does-code-review/">
+          <div class="card-thumb"><img src="posts/how-claude-code-team-does-code-review/assets/og.png" alt="Claude Code 团队如何做代码审查" loading="lazy"></div>
+          <div class="card-body">
+            <div class="card-top-row">
+              <span class="card-index">08</span>
+              <span class="card-tag">验证、测试与代码审查</span>
+            </div>
+            <h2 class="card-title">Claude Code 团队如何做代码审查</h2>
+            <p class="card-en">How the Claude Code team does code review</p>
+            <p class="card-desc">Addy Osmani、Morgan Westlee Lunt 与 Qing Wang 合著《How the Claude Code team does code review》完整中文译本，保留全部 4 张 SVG 流程图/图表（已中文化）、1 张原版配图、1 张风险分级表及 16 处原文链接。提供左侧分级目录菜单与阅读进度跟踪、文章开头中英文字数与阅读时长统计，以及图片点击放大灯箱。</p>
+            <div class="card-meta">
+              <span class="meta-author">Addy Osmani, Morgan Westlee Lunt &amp; Qing Wang</span><span class="meta-dot">·</span>
+              <span>约 18 分钟</span>
+              <span class="meta-dot">·</span>
+              <span>6.9k 字</span>
+              <span class="card-arrow" aria-hidden="true">阅读全文 →</span>
+            </div>
+          </div>
+        </a>
+      </article>
+      <article class="article-card" data-tag="范式思考" data-search="计划模式已死 plan mode is dead ayman nadeem 范式思考 ayman nadeem 的博文《plan mode is dead》中文译本。作者回顾了自己围绕“计划模式”打造 ai 桌面编程应用 nuanced 的经历，剖析为什么显式的计划模式与长篇 ai 生成规格文档正在失效，并指出在多 agent 并行时代，“让人类持续理解系统”仍是未解的核心问题。保留全部 7 张英文配图，支持灯箱预览、左侧分级目录与字数统计。">
+        <a class="card-link" href="posts/plan-mode-is-dead/">
+          <div class="card-thumb"><img src="posts/plan-mode-is-dead/assets/img/code-generation-vs-interfaces.png" alt="计划模式已死" loading="lazy"></div>
+          <div class="card-body">
+            <div class="card-top-row">
+              <span class="card-index">09</span>
+              <span class="card-tag">范式思考</span>
+            </div>
+            <h2 class="card-title">计划模式已死</h2>
+            <p class="card-en">Plan mode is dead</p>
+            <p class="card-desc">Ayman Nadeem 的博文《Plan mode is dead》中文译本。作者回顾了自己围绕“计划模式”打造 AI 桌面编程应用 Nuanced 的经历，剖析为什么显式的计划模式与长篇 AI 生成规格文档正在失效，并指出在多 Agent 并行时代，“让人类持续理解系统”仍是未解的核心问题。保留全部 7 张英文配图，支持灯箱预览、左侧分级目录与字数统计。</p>
+            <div class="card-meta">
+              <span class="meta-author">Ayman Nadeem</span><span class="meta-dot">·</span>
+              <span>约 10 分钟</span>
+              <span class="meta-dot">·</span>
+              <span>3.7k 字</span>
+              <span class="card-arrow" aria-hidden="true">阅读全文 →</span>
+            </div>
+          </div>
+        </a>
+      </article>
+    </main>
+
+    <div id="empty-state" class="empty-state">
+      没有找到匹配的文章，试试更换关键词或切换回「全部文章」。
+    </div>
+
+    <footer class="site-footer">
+      <span>Claude Code 工程实践译文集 · 仅作学习与工程实践参考，版权归原作者所有</span>
+      <span>Built with warm editorial style</span>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const themeBtns = document.querySelectorAll('[data-theme-toggle]');
+
+      function currentTheme() {
+        if (root.dataset.theme === 'dark' || root.dataset.theme === 'light') {
+          return root.dataset.theme;
+        }
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+
+      function updateThemeLabel() {
+        const isDark = currentTheme() === 'dark';
+        themeBtns.forEach((btn) => {
+          const label = btn.querySelector('.theme-label');
+          if (label) label.textContent = isDark ? '浅色模式' : '暗色模式';
+        });
+      }
+
+      themeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = currentTheme() === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = next;
+          try { localStorage.setItem('oa-article-theme', next); } catch (_) {}
+          updateThemeLabel();
+        });
+      });
+      updateThemeLabel();
+
+      const cards = Array.from(document.querySelectorAll('.article-card'));
+      const pills = Array.from(document.querySelectorAll('.tag-pill'));
+      const searchInput = document.getElementById('search-input');
+      const searchClear = document.getElementById('search-clear');
+      const emptyState = document.getElementById('empty-state');
+
+      let activeTag = 'all';
+
+      function applyFilter() {
+        const q = (searchInput.value || '').trim().toLowerCase();
+        searchClear.classList.toggle('is-visible', q.length > 0);
+        let visibleCount = 0;
+
+        cards.forEach((card) => {
+          const matchTag = activeTag === 'all' || card.dataset.tag === activeTag;
+          const matchSearch = !q || (card.dataset.search || '').includes(q);
+          const show = matchTag && matchSearch;
+          card.hidden = !show;
+          if (show) visibleCount += 1;
+        });
+
+        emptyState.classList.toggle('is-visible', visibleCount === 0);
+      }
+
+      pills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          activeTag = pill.dataset.tag || 'all';
+          pills.forEach((p) => p.classList.toggle('is-active', p === pill));
+          applyFilter();
+        });
+      });
+
+      searchInput.addEventListener('input', applyFilter);
+      searchClear.addEventListener('click', () => {
+        searchInput.value = '';
+        searchInput.focus();
+        applyFilter();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2401 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我如何使用 Claude Code 构建应用（中文译本）</title>
+  <meta name="description" content="Addy Osmani《How I use Claude Code to build apps》完整中文译本，以圣诞滑雪游戏 Shred The Halls 为例介绍 10 条实战建议。保留全部 17 张原图、实机预告视频及 23 处链接，提供左侧目录与书签菜单（可收藏并跳转章节）、阅读进度条、开头中英文字数统计、中英切换可复制提示词卡片及图片放大预览。">
+    <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('oa-article-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    /* 暖纸与赤陶山峰编辑风布局：左侧固定「目录 / 书签」双标签菜单 + 右侧专注阅读栏，开头展示中英文字数统计与作者信息。 */
+    :root {
+      --ground: #f6f3ec;
+      --surface: #fdfcf9;
+      --surface-muted: #eee9de;
+      --surface-code: #1d1c19;
+      --ink: #1b1916;
+      --ink-secondary: #4a453e;
+      --ink-quiet: #696257;
+      --ink-code: #f0ede5;
+      --line: #ded7c9;
+      --line-strong: #c8bfb0;
+      --accent: #cc6543;
+      --accent-hover: #b35435;
+      --accent-soft: #f4e3dc;
+      --bookmark: #b85634;
+      --ok: #266b4e;
+      --ok-soft: #e2efe8;
+      --sidebar-w: 288px;
+      --content-max: 760px;
+      --font-sans: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font-serif: ui-serif, Georgia, "Songti SC", "STSong", "Noto Serif SC", serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --ground: #171614;
+        --surface: #201f1c;
+        --surface-muted: #292723;
+        --surface-code: #12110f;
+        --ink: #ece8df;
+        --ink-secondary: #c7c1b6;
+        --ink-quiet: #9d968a;
+        --ink-code: #ece8df;
+        --line: #34312c;
+        --line-strong: #4a453e;
+        --accent: #e08262;
+        --accent-hover: #eb987b;
+        --accent-soft: #3a2620;
+        --bookmark: #e89273;
+        --ok: #6cc29b;
+        --ok-soft: #1b3127;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+        --ground: #171614;
+        --surface: #201f1c;
+        --surface-muted: #292723;
+        --surface-code: #12110f;
+        --ink: #ece8df;
+        --ink-secondary: #c7c1b6;
+        --ink-quiet: #9d968a;
+        --ink-code: #ece8df;
+        --line: #34312c;
+        --line-strong: #4a453e;
+        --accent: #e08262;
+        --accent-hover: #eb987b;
+        --accent-soft: #3a2620;
+        --bookmark: #e89273;
+        --ok: #6cc29b;
+        --ok-soft: #1b3127;
+        color-scheme: dark;
+      }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 28px;
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.78;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    a:hover {
+      color: var(--accent-hover);
+      border-bottom-color: var(--accent-hover);
+    }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+
+    .layout {
+      display: flex;
+      min-height: 100dvh;
+    }
+
+    /* 左侧固定菜单（含目录与书签双标签） */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.22s ease;
+    }
+
+    .sidebar-header {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .sidebar-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink-quiet);
+    }
+
+    .sidebar-collapse-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink-quiet);
+      cursor: pointer;
+    }
+    .sidebar-collapse-btn:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+    }
+
+    .sidebar-doc-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 4px;
+      background: var(--surface-muted);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 0.12s linear;
+    }
+
+    .progress-pct {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-quiet);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    /* 左侧菜单双标签：目录 / 书签 */
+    .sidebar-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 3px;
+      background: var(--surface-muted);
+      border-radius: var(--radius-sm);
+    }
+
+    .sidebar-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      background: transparent;
+      color: var(--ink-quiet);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .sidebar-tab:hover {
+      color: var(--ink);
+    }
+    .sidebar-tab.is-active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .tab-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 10px 24px;
+    }
+
+    .sidebar-panel[hidden] {
+      display: none;
+    }
+
+    .nav-group-label {
+      padding: 8px 10px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-quiet);
+      letter-spacing: 0.04em;
+    }
+
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      border-radius: var(--radius-sm);
+      transition: background 0.15s ease;
+    }
+
+    .nav-item:hover {
+      background: var(--surface-muted);
+    }
+
+    .nav-item.is-active {
+      background: var(--accent-soft);
+    }
+
+    .nav-link {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 7px 6px 7px 10px;
+      border-bottom: none;
+      color: var(--ink-secondary);
+      font-size: 13.5px;
+      line-height: 1.4;
+    }
+
+    .nav-link:hover {
+      color: var(--ink);
+      border-bottom: none;
+    }
+
+    .nav-item.is-active .nav-link {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .nav-num {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-quiet);
+      margin-top: 2px;
+      min-width: 18px;
+    }
+
+    .nav-item.is-active .nav-num {
+      color: var(--accent);
+    }
+
+    /* 菜单项书签小按钮 */
+    .nav-bm-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      margin-right: 4px;
+      padding: 0;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--ink-quiet);
+      opacity: 0.45;
+      cursor: pointer;
+      transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .nav-item:hover .nav-bm-btn,
+    .nav-bm-btn:focus-visible,
+    .nav-bm-btn.is-bookmarked {
+      opacity: 1;
+    }
+    .nav-bm-btn:hover {
+      background: rgba(0, 0, 0, 0.05);
+      color: var(--bookmark);
+    }
+    .nav-bm-btn.is-bookmarked {
+      color: var(--bookmark);
+    }
+    .nav-bm-btn.is-bookmarked svg path {
+      fill: currentColor;
+    }
+
+    /* 书签空状态 */
+    .bookmarks-empty {
+      padding: 28px 14px;
+      text-align: center;
+      color: var(--ink-quiet);
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .bookmarks-empty svg {
+      margin-bottom: 10px;
+      opacity: 0.5;
+    }
+
+    .bm-clear-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 10px 8px;
+      font-size: 12px;
+      color: var(--ink-quiet);
+    }
+
+    .bm-clear-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-quiet);
+      font-size: 12px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .bm-clear-btn:hover {
+      color: var(--accent);
+      background: var(--surface-muted);
+    }
+
+    .sidebar-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--ink-quiet);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer a {
+      color: var(--ink-secondary);
+      border-bottom-color: var(--line-strong);
+      word-break: break-all;
+    }
+    .sidebar-footer a:hover {
+      color: var(--accent);
+    }
+
+    body.sidebar-collapsed .sidebar {
+      transform: translateX(-100%);
+    }
+    body.sidebar-collapsed .main {
+      margin-left: 0;
+    }
+
+    .menu-toggle-btn {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      height: 36px;
+      padding: 0 12px;
+      border: 1px solid var(--line-strong);
+      border-radius: 99px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+    .menu-toggle-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    body.sidebar-collapsed .menu-toggle-btn {
+      display: inline-flex;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 14, 12, 0.48);
+      z-index: 38;
+    }
+
+    /* 主阅读区 */
+    .main {
+      flex: 1;
+      min-width: 0;
+      margin-left: var(--sidebar-w);
+      padding: 36px 28px 80px;
+      transition: margin-left 0.22s ease;
+    }
+
+    .article-wrap {
+      max-width: var(--content-max);
+      margin: 0 auto;
+    }
+
+    .article-header {
+      margin-bottom: 24px;
+    }
+
+    .source-kicker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 13px;
+      color: var(--ink-quiet);
+      margin-bottom: 14px;
+    }
+
+    .badge-translation {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .article-title {
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 700;
+      line-height: 1.24;
+      letter-spacing: -0.015em;
+      margin: 0 0 10px;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .article-subtitle {
+      font-size: 15px;
+      color: var(--ink-quiet);
+      margin: 0 0 20px;
+      line-height: 1.5;
+    }
+
+    .author-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .author-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .author-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .author-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.3;
+    }
+
+    .author-meta {
+      font-size: 13px;
+      color: var(--ink-quiet);
+      line-height: 1.35;
+    }
+
+    .tweet-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-size: 12.5px;
+      color: var(--ink-quiet);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 开头字数统计 */
+    .word-stats {
+      margin: 20px 0 26px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px 16px;
+    }
+
+    .stat-item {
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--ink-quiet);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+    }
+
+    .stat-sub {
+      font-size: 11.5px;
+      color: var(--ink-quiet);
+      margin-top: 1px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 封面图 */
+    .cover-figure {
+      margin: 0 0 28px;
+    }
+
+    .cover-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--line);
+      cursor: zoom-in;
+    }
+
+    /* TL;DR 导读框 */
+    .tldr-box {
+      margin: 0 0 26px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      font-size: 16px;
+      line-height: 1.75;
+    }
+    .tldr-box p {
+      margin: 0;
+    }
+
+    /* 正文排版 */
+    .article-body {
+      font-size: 16.5px;
+      line-height: 1.82;
+      color: var(--ink);
+    }
+
+    .article-body p {
+      margin: 0 0 1.25em;
+    }
+
+    .article-body ul {
+      margin: 0 0 1.3em;
+      padding-left: 1.35em;
+    }
+
+    .article-body li {
+      margin-bottom: 0.7em;
+    }
+
+    .tip-section {
+      margin-top: 48px;
+      padding-top: 30px;
+      border-top: 1px solid var(--line);
+    }
+
+    .tip-heading-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .tip-heading {
+      flex: 1;
+      min-width: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(21px, 2.8vw, 26px);
+      font-weight: 700;
+      line-height: 1.36;
+      margin: 0;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      text-wrap: balance;
+    }
+
+    .tip-num-badge {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      font-variant-numeric: tabular-nums;
+      transform: translateY(-2px);
+    }
+
+    /* 正文标题右侧书签按钮 */
+    .heading-bm-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 9px;
+      margin-top: 3px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: var(--surface);
+      color: var(--ink-quiet);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .heading-bm-btn:hover {
+      border-color: var(--bookmark);
+      color: var(--bookmark);
+    }
+    .heading-bm-btn.is-bookmarked {
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--bookmark) 45%, transparent);
+      color: var(--bookmark);
+    }
+    .heading-bm-btn.is-bookmarked svg path {
+      fill: currentColor;
+    }
+
+    /* 视频容器 */
+    .video-figure {
+      margin: 22px 0 26px;
+    }
+
+    .video-figure video {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line-strong);
+      background: #111;
+    }
+
+    .video-figure figcaption {
+      margin-top: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-quiet);
+      text-align: center;
+    }
+
+    /* 图片与图注 */
+    .article-figure {
+      margin: 22px 0 26px;
+    }
+
+    .article-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      cursor: zoom-in;
+      transition: border-color 0.15s ease;
+    }
+    .article-figure img:hover {
+      border-color: var(--accent);
+    }
+
+    .article-figure figcaption {
+      margin-top: 8px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-quiet);
+      text-align: center;
+    }
+
+    /* 内联代码 */
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      padding: 0.12em 0.4em;
+      border-radius: 4px;
+      background: var(--surface-muted);
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    /* 可复制提示词卡片（支持中英切换） */
+    .prompt-card {
+      margin: 18px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .snippet-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 14px;
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-quiet);
+      font-size: 12px;
+    }
+
+    .snippet-title {
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .snippet-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 1px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-quiet);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .lang-btn.is-active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .copy-btn.is-copied {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .prompt-text {
+      margin: 0;
+      padding: 14px 18px;
+      font-size: 15px;
+      line-height: 1.72;
+      color: var(--ink);
+      white-space: pre-line;
+    }
+    .prompt-text[hidden] {
+      display: none;
+    }
+    .prompt-text.is-en {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--ink-secondary);
+    }
+
+    .note-box {
+      margin: 18px 0;
+      padding: 13px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      line-height: 1.72;
+      color: var(--ink-secondary);
+      font-style: italic;
+    }
+
+    /* 结语徽章卡片 */
+    .pangram-card {
+      margin: 26px 0 18px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 440px;
+    }
+
+    .pangram-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-quiet);
+    }
+
+    .pangram-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-sm);
+      cursor: zoom-in;
+    }
+
+    .article-footer {
+      margin-top: 44px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--ink-quiet);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 16px;
+    }
+
+    /* 轻量 Toast 提示 */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 80;
+      padding: 9px 14px;
+      border-radius: 99px;
+      background: var(--ink);
+      color: var(--ground);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 图片放大预览灯箱 */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(12, 11, 10, 0.9);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .lightbox.is-open {
+      display: flex;
+    }
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 84vh;
+      width: auto;
+      height: auto;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      cursor: default;
+      background: #fff;
+    }
+    .lightbox-caption {
+      margin-top: 12px;
+      color: #dfd9cf;
+      font-size: 13.5px;
+      max-width: 820px;
+      text-align: center;
+      line-height: 1.5;
+    }
+    .lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 50%;
+      background: rgba(30, 28, 25, 0.85);
+      color: #fff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .lightbox-close:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    @media (max-width: 960px) {
+      .sidebar {
+        transform: translateX(-100%);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+      }
+      body.sidebar-open .sidebar {
+        transform: translateX(0);
+      }
+      body.sidebar-open .sidebar-backdrop {
+        display: block;
+      }
+      .main {
+        margin-left: 0;
+        padding: 64px 18px 64px;
+      }
+      .menu-toggle-btn {
+        display: inline-flex;
+      }
+      .word-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .heading-bm-label {
+        display: none;
+      }
+      .heading-bm-btn {
+        width: 30px;
+        padding: 0;
+        justify-content: center;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .main {
+        padding: 62px 16px 56px;
+      }
+      .word-stats {
+        padding: 12px 14px;
+        gap: 10px 12px;
+      }
+      .stat-value {
+        font-size: 16px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .sidebar, .main, .progress-fill, a, .copy-btn, .toast { transition: none; }
+    }
+  
+    /* 浅色 / 暗色模式切换按钮与悬浮工具条（open-artifacts-article-style 对齐） */
+    .sidebar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink-quiet);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .theme-toggle-btn:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+    .icon-sun { display: none; }
+    .icon-moon { display: block; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .icon-sun { display: block; }
+      :root:not([data-theme="light"]) .icon-moon { display: none; }
+    }
+    :root[data-theme="dark"] .icon-sun { display: block; }
+    :root[data-theme="dark"] .icon-moon { display: none; }
+
+    .floating-controls {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    body.sidebar-collapsed .floating-controls {
+      display: inline-flex;
+    }
+    .floating-controls .menu-toggle-btn {
+      position: static;
+      display: inline-flex;
+    }
+    .floating-theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 1px solid var(--line-strong);
+      border-radius: 99px;
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .floating-theme-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    @media (max-width: 960px) {
+      .floating-controls {
+        display: inline-flex;
+      }
+    }
+  </style>
+
+  <style id="site-back-nav-style">
+    .site-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--line, #ded7c9);
+      background: var(--ground, #f6f3ec);
+      color: var(--ink-secondary, #4a453e);
+      font-family: var(--font-sans, system-ui, sans-serif);
+      font-size: 12.5px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .site-back-link:hover {
+      border-color: var(--accent, #c96442);
+      color: var(--accent, #c96442);
+      background: var(--accent-soft, #f3e4dc);
+      text-decoration: none;
+    }
+    .floating-home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--line, #ded7c9);
+      background: var(--surface, #fdfcf9);
+      color: var(--ink-secondary, #4a453e);
+      font-family: var(--font-sans, system-ui, sans-serif);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .floating-home-link:hover {
+      border-color: var(--accent, #c96442);
+      color: var(--accent, #c96442);
+      background: var(--accent-soft, #f3e4dc);
+      text-decoration: none;
+    }
+    .site-back-fallback {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      z-index: 900;
+    }
+  </style>
+</head>
+<body>
+  <div class="floating-controls">
+    <a class="floating-home-link" href="../../" aria-label="返回文章目录" title="返回 Claude Code 工程实践译文集"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>首页</span></a>
+    <button id="menu-open-btn" class="menu-toggle-btn" type="button" aria-label="打开目录与书签菜单" aria-controls="sidebar-nav" aria-expanded="true">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <span>目录 / 书签</span>
+  </button>
+    <button class="floating-theme-btn" type="button" data-theme-toggle aria-label="切换浅色或暗色模式" title="切换浅色 / 暗色模式">
+      <svg class="icon-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+      </svg>
+      <svg class="icon-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="8" r="2.8" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </div>
+  <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <aside id="sidebar-nav" class="sidebar" aria-label="文章目录与书签导航">
+      <div class="sidebar-header">
+        <a class="site-back-link" href="../../" title="返回 Claude Code 工程实践译文集"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回文章目录</span></a>
+        <div class="sidebar-brand-row">
+          <span class="sidebar-label">导航与书签</span>
+          <div class="sidebar-actions">
+            <button class="theme-toggle-btn" type="button" data-theme-toggle aria-label="切换浅色或暗色模式" title="切换浅色 / 暗色模式">
+              <svg class="icon-moon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              </svg>
+              <svg class="icon-sun" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="8" cy="8" r="2.8" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <button id="menu-close-btn" class="sidebar-collapse-btn" type="button" title="收起菜单" aria-label="收起菜单">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          </div>
+        </div>
+        <p class="sidebar-doc-title">我如何使用 Claude Code 构建应用</p>
+        <div class="progress-wrap" aria-label="阅读进度">
+          <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+          <span id="progress-pct" class="progress-pct">0%</span>
+        </div>
+        <div class="sidebar-tabs" role="tablist" aria-label="切换目录与书签">
+          <button id="tab-toc" class="sidebar-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-toc">目录</button>
+          <button id="tab-bookmarks" class="sidebar-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-bookmarks">
+            <span>书签</span>
+            <span id="bm-count-badge" class="tab-count">0</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div id="panel-toc" class="sidebar-panel" role="tabpanel" aria-labelledby="tab-toc">
+          <ul class="nav-list">
+            <li class="nav-item is-active" data-section="intro">
+              <a class="nav-link" href="#intro"><span class="nav-num">序</span><span>引言与 TL;DR</span></a>
+              <button class="nav-bm-btn" type="button" data-bm-toggle="intro" aria-label="收藏引言与 TL;DR" aria-pressed="false" title="加入书签">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              </button>
+            </li>
+          </ul>
+
+          <div class="nav-group-label">10 条实战建议</div>
+          <ul class="nav-list">
+            <li class="nav-item" data-section="tip-1">
+              <a class="nav-link" href="#tip-1"><span class="nav-num">01</span><span>放开胆子，要求构建完整成品</span></a>
+              <button class="nav-bm-btn" type="button" data-bm-toggle="tip-1" aria-label="收藏第 1 条建议" aria-pressed="false" title="加入书签">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              </button>
+            </li>
+            <li class="nav-item" data-section="tip-2">
+              <a class="nav-link" href="#tip-2"><span class="nav-num">02</span><span>对话一个 Claude，调度其他</span></a>
+              <button class="nav-bm-btn" type="button" data-bm-toggle="tip-2" aria-label="收藏第 2 条建议" aria-pressed="false" title="加入书签">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              </button>
+            </li>
+            <li class="nav-item" data-section="tip-3">
+              <a class="nav-link" href="#tip-3"><span class="nav-num">03</span><span>让应用能被 Claude 自己操作</span></a>
+              <button class="nav-bm-btn" type="button" data-bm-toggle="tip-3" aria-label="收藏第 3 条建议" aria-pressed="false" title="加入书签">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              </button>
+            </li>
+            <li class="nav-item" data-section="tip-4">
+              <a class="nav-link" href="#tip-4"><span class="nav-num">04</span><span>在 Artifacts 里做审美与决策</span></a>
+              <button class="nav-bm-btn" type="button" data-bm-toggle="tip-4" aria-label="收藏第 4 条建议" aria-pressed="false" title="加入书签">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              </button>
+            </li>
+            <li class="nav-item" data-section="tip-5">
+              <a class="nav-link" href="#tip-5"><span class="nav-num">05</span><span>让子代理互相辩论与反证</span></a>
+              <button class="nav-bm-btn" type="button" data-bm-toggle="tip-5" aria-label="收藏第 5 条建议" aria-pressed="false" title="加入书签">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              </button>
+            </li>
+            <li class="nav-item" data-section="tip-6">
+              <a class="nav-link" href="#tip-6"><span class="nav-num">06</span><span>用 TLA+ 检查你的状态机</span></a>
+              <button class="nav-bm-btn" type="button" data-bm-toggle="tip-6" aria-label="收藏第 6 条建议" aria-pressed="false" title="加入书签">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              </button>
+            </li>
+            <li class="nav-item" data-section="tip-7">
+              <a class="nav-link" href="#tip-7"><span class="nav-num">07</span><span>合上笔记本电脑</span></a>
+              <button class="nav-bm-btn" type="button" data-bm-toggle="tip-7" aria-label="收藏第 7 条建议" aria-pressed="false" title="加入书签">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              </button>
+            </li>
+            <li class="nav-item" data-section="tip-8">
+              <a class="nav-link" href="#tip-8"><span class="nav-num">08</span><span>像收件箱一样管理本地会话</span></a>
+              <button class="nav-bm-btn" type="button" data-bm-toggle="tip-8" aria-label="收藏第 8 条建议" aria-pressed="false" title="加入书签">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              </button>
+            </li>
+            <li class="nav-item" data-section="tip-9">
+              <a class="nav-link" href="#tip-9"><span class="nav-num">09</span><span>放心让它自动压缩上下文</span></a>
+              <button class="nav-bm-btn" type="button" data-bm-toggle="tip-9" aria-label="收藏第 9 条建议" aria-pressed="false" title="加入书签">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              </button>
+            </li>
+            <li class="nav-item" data-section="tip-10">
+              <a class="nav-link" href="#tip-10"><span class="nav-num">10</span><span>让 Claude 帮你搭建工作流工具</span></a>
+              <button class="nav-bm-btn" type="button" data-bm-toggle="tip-10" aria-label="收藏第 10 条建议" aria-pressed="false" title="加入书签">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              </button>
+            </li>
+          </ul>
+
+          <div class="nav-group-label">收尾</div>
+          <ul class="nav-list">
+            <li class="nav-item" data-section="conclusion">
+              <a class="nav-link" href="#conclusion"><span class="nav-num">终</span><span>今夜就试试</span></a>
+              <button class="nav-bm-btn" type="button" data-bm-toggle="conclusion" aria-label="收藏结语" aria-pressed="false" title="加入书签">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <div id="panel-bookmarks" class="sidebar-panel" role="tabpanel" aria-labelledby="tab-bookmarks" hidden>
+          <div id="bm-header-row" class="bm-clear-row" hidden>
+            <span id="bm-summary-text">已收藏 0 个章节</span>
+            <button id="bm-clear-btn" class="bm-clear-btn" type="button">清空</button>
+          </div>
+          <ul id="bm-list" class="nav-list"></ul>
+          <div id="bm-empty" class="bookmarks-empty">
+            <svg width="26" height="26" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+            </svg>
+            <div>还没有添加书签。<br>点击目录右侧或章节标题旁的书签图标，即可将重点章节收进这里，刷新页面也会保留。</div>
+          </div>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div>译自 Addy Osmani · X Article</div>
+        <div><a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener noreferrer">查看 X 原文</a></div>
+      </div>
+    </aside>
+
+    <main id="main-content" class="main">
+      <div class="article-wrap">
+        <header id="intro" class="article-header">
+          <div class="source-kicker">
+            <span class="badge-translation">中文译本</span>
+            <span>原文发表于 2026-12-15</span>
+            <span>·</span>
+            <a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener noreferrer">x.com/addyosmani/status/2132737146096353512</a>
+          </div>
+
+          <h1 class="article-title">我如何使用 Claude Code 构建应用</h1>
+          <p class="article-subtitle">How I use Claude Code to build apps — 以圣诞滑雪游戏 Shred The Halls 为例的 10 条实战工作流</p>
+
+          <div class="author-bar">
+            <div class="author-info">
+              <img class="author-avatar" src="assets/avatar.jpg" alt="Addy Osmani 头像" width="42" height="42">
+              <div>
+                <div class="author-name">Addy Osmani <span style="font-weight:400;color:var(--ink-quiet)">@addyosmani</span></div>
+                <div class="author-meta">Claude Code @anthropicai</div>
+              </div>
+            </div>
+            <div class="tweet-metrics" aria-label="原文互动数据">
+              <span>76.7 万浏览</span>
+              <span>1.2 万收藏</span>
+              <span>5,146 点赞</span>
+              <span>558 转发</span>
+              <span>212 回复</span>
+            </div>
+          </div>
+
+          <section id="word-stats" class="word-stats" aria-label="字数与阅读统计">
+            <div class="stat-item">
+              <div class="stat-label">中文译文字数</div>
+              <div class="stat-value" id="stat-zh-count">--</div>
+              <div class="stat-sub" id="stat-zh-chars">-- 非空字符（含代码）</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">英文原文词数</div>
+              <div class="stat-value">2,952 词</div>
+              <div class="stat-sub">15,920 字符</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">预计阅读时长</div>
+              <div class="stat-value" id="stat-read-time">--</div>
+              <div class="stat-sub">按 400 字/分钟估算</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-label">内容构成</div>
+              <div class="stat-value">10 条建议</div>
+              <div class="stat-sub" id="stat-assets-summary">17 张配图 · 1 视频 · 10 模板</div>
+            </div>
+          </section>
+        </header>
+
+        <figure class="cover-figure">
+          <img src="assets/cover.png" alt="文章封面图：How I use Claude Code to build apps — 赤陶色背景上的雪山与虚线滑行轨迹" width="1200" height="480">
+        </figure>
+
+        <article id="article-body" class="article-body">
+          <div class="tldr-box">
+            <p><strong>TL;DR：放开胆子，野心大一点。挑那个你觉得对 Claude 来说太大的任务，把整件事全交给它。然后给 Claude 提供验证自身成果的方法——比如让它运行应用并亲自试用。每当 Claude 卡住时，问问自己它缺少了什么并补上它，这样下次它就能在没有你介入的情况下走得更远。</strong></p>
+          </div>
+
+          <p>我刚用 Claude Code 做了一款圣诞滑雪游戏，名叫 <a href="https://claude.ai/artifact/ACwVjAUcdEe4EzqNKdE4YD" target="_blank" rel="noopener noreferrer">Shred The Halls</a>。想借这个机会，带大家完整走一遍我用 Claude 构建应用的一种工作方式，希望能给你带来一些启发。</p>
+
+          <figure class="video-figure">
+            <video controls preload="metadata" playsinline poster="assets/video_2132677263560994816_poster.jpg">
+              <source src="assets/video_2132677263560994816.mp4" type="video/mp4">
+              你的浏览器暂不支持视频播放。
+            </video>
+            <figcaption>《Shred The Halls》实机预告片（46 秒，由 Claude 使用真实游戏引擎与物理渲染剪辑生成）。</figcaption>
+          </figure>
+
+          <p>在这款游戏里，你将扮演 Claude Code 的吉祥物 Clawd，从阳光明媚的山顶飞驰而下，飞跃行驶中的火车、穿过冰洞摩擦滑行，最后抵达极光笼罩的小镇——全程都在一个浏览器标签页里完成。</p>
+
+          <figure class="article-figure">
+            <img src="assets/img_2132666161095708672.jpg" alt="左侧为真实 Claude Code 对话界面，右侧为 Shred The Halls 实机画面（Clawd 正在施展 Clawdcopter）" width="2880" height="1880">
+            <figcaption>Clawd 正在施展 Clawdcopter。左侧是真实的 Claude Code 界面，右侧是真实的游戏画面。</figcaption>
+          </figure>
+
+          <p>这款游戏最让我觉得酷的地方在于：Claude 给自己造了「亲自试玩」的能力。这是我的<a href="https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/" target="_blank" rel="noopener noreferrer">验证闭环</a>中的一部分。</p>
+
+          <p>为了写这篇文章，它沿山道滑了 36 趟，总共只花了大约 10 秒，结果发现四名滑雪角色中有两名只要一直按住上方向键就能赢下比赛。通常情况下，这种问题得等我自己试玩发现后再发第二条消息去改。</p>
+
+          <p>如果一个会话每五分钟就需要你发一次提示，那你同时只能开两三个；如果一天只需要管一两次，你就可以并行跑几十个。所以每当我确实需要介入时，我都会问自己：「Claude 当时缺少了什么？」然后尽可能在下一次提前补给它。</p>
+
+          <p>下面是我总结的 10 条建议，覆盖终端与桌面端、本地与云端。我会全程以这个业余小项目作为例子（因为它的所有内容都可以公开分享）。我们团队每个人各自的工作流都略有不同，大家按需取用就好。</p>
+
+          <!-- Tip 1 -->
+          <section id="tip-1" class="tip-section">
+            <div class="tip-heading-row">
+              <h2 class="tip-heading"><span class="tip-num-badge">01</span><span>放开胆子，要求构建完整成品</span></h2>
+              <button class="heading-bm-btn" type="button" data-bm-toggle="tip-1" aria-label="收藏第 1 条建议" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span class="heading-bm-label">书签</span>
+              </button>
+            </div>
+
+            <p>大多数人交给 Claude 的任务，其实只是它真正能力的一小部分。</p>
+
+            <p>我以前也写过要对智能体<a href="https://x.com/addyosmani/status/2128026328871952420" target="_blank" rel="noopener noreferrer">抱有更大的野心</a>。过去模型能力还比较弱，我们习惯了把任务拆成碎块，这个习惯一直留到现在。Shred The Halls 有四名角色、三种模式和长达三公里的雪山赛道。但我没有来回沟通 50 轮才做出来，而是直接用这样一段话开场：</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制提示词（完整开场）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">构建一款 3D 圣诞滑雪游戏，让我能扮演 Clawd 滑雪。
+从阳光明媚的山顶出发，在北极光下的小镇抵达终点。刻滑（carving）要快感十足，大跳台腾空要极其震撼。它必须在手机上也能玩。做完后你自己先试玩一遍，再给我剪一段预告片。
+
+记住，我对细节和品质的要求非常高。我希望音效和音乐都非常惊艳。</p>
+              <p class="prompt-text is-en" hidden>Build a 3D Christmas snowboarding game where I can ride as Clawd.
+Start on a sunny summit and finish in a village under the northern
+lights. Carving should feel fast and big jumps should feel huge. It
+has to work on my phone. Play it yourself, then cut me a trailer.
+
+Keep in mind that I need this to have an incredibly high bar for
+detail and quality. I want the sound effects and the music to be
+amazing.</p>
+            </div>
+
+            <p>注意，这里只字未提框架或物理引擎。</p>
+
+            <p>这段提示词描述的只是「游玩时的感受」，而一种感受是由无数小决策堆叠出来的。当你冲上最大的跳台时，游戏会慢放至大约半速、镜头拉远、背景音乐变得闷低——只要你向 Claude 讲清优先级，它自己就能做出这类决定。同样的手法也完全适用于一个有十年历史的古老代码库：</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制提示词（老项目性能攻坚）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">结账流程在廉价安卓手机上感觉很慢。找出原因，在不改动支付 API 的前提下把耗时降到两秒以内。给我发一段优化前后的对比录屏。</p>
+              <p class="prompt-text is-en" hidden>Checkout feels slow on cheap Android phones. Find out why and get it
+under two seconds without changing the payments API. Send me a
+recording of before and after.</p>
+            </div>
+
+            <p>我很喜欢要求它交出「录屏」，因为这会迫使 Claude 真正启动并使用应用来录制画面。</p>
+
+            <p>比如 Shred The Halls 的预告片，用的就是真实游戏的物理引擎和渲染器。所以你如果不真的把火车飞跃过去，根本录不到飞跃火车的镜头。</p>
+
+            <p>我也建议你试着提出超出自己预想的要求。在做 Shred The Halls 时，我告诉 Claude：做完之后，请把这款游戏再提升 5 到 10 倍。你也可以拿一个「觉得不错、但其实能做得绝佳」的东西试试：</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制提示词（10 倍提速挑战）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">这个页面已经挺快了，但我觉得肯定还有我们漏掉的 10 倍提速空间。去把它找出来。不要改变应用的核心功能，完成后给我看优化前后的耗时对比。</p>
+              <p class="prompt-text is-en" hidden>this page is fast, but I think there's a 10x speedup we've missed. Go
+find it. Don't change the core functionality of the app and show me
+the before/after timings</p>
+            </div>
+
+            <p>还写不出那第一段话？那就让 Claude 访谈你，并把你的回答整理出来。那些你一时答不上来的问题，恰好就是动工前最值得先想清楚的。</p>
+
+            <p class="note-box">注：真正出色的游戏仍然需要用心的设计意图——角色、世界观和关卡设计都很关键，尤其是如果你想让玩家反复游玩。本文的方法完全兼容这一点，关键在于你愿意在前期投入多少时间去打磨最终结果。</p>
+          </section>
+
+          <!-- Tip 2 -->
+          <section id="tip-2" class="tip-section">
+            <div class="tip-heading-row">
+              <h2 class="tip-heading"><span class="tip-num-badge">02</span><span>只和一个 Claude 对话，让它调度其他实例</span></h2>
+              <button class="heading-bm-btn" type="button" data-bm-toggle="tip-2" aria-label="收藏第 2 条建议" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span class="heading-bm-label">书签</span>
+              </button>
+            </div>
+
+            <p>当你构建更复杂的项目时，把它放进 Claude <a href="https://code.claude.com/docs/en/claude-projects" target="_blank" rel="noopener noreferrer">project</a> 里。Projects 本质上是你与一个「协调者（coordinator）」之间的长期对话。协调者会把具体任务派发给多个线程——每个线程都是一个完整的 Claude Code 会话，默认运行在独立的云端机器上。它负责阅读各线程的汇报，同时随时响应你的新指示。</p>
+
+            <p>这让你说话可以「随性」得多。举个例子：你试玩了几局游戏，发现一堆问题（雪崩掉帧、极光太暗），再想加个功能（能不能和自己的幽灵录像赛跑），完全可以把它们全塞进同一条提示词里。等一会儿你又发现烟花掉帧，协调者自己会判断该通知哪个线程去处理。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2132667583149289472.jpg" alt="Claude Project 将一条消息拆分成四个线程并把后续反馈路由回已有上下文线程的示意图" width="2880" height="1710">
+              <figcaption>一条消息被拆成了四个线程，后续的补充反馈也自动路由回了拥有相应上下文的那个线程。</figcaption>
+            </figure>
+
+            <p>你可以在 Project 的指令中明确定义「什么时候该打断我」：</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制指令（Project 协作规则）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">容易撤回的决定，你直接拍板并事后告诉我即可。
+如果想改存档格式或合并分支，先问我，并附上你自己的倾向。任何改动相同文件的工作（例如雪板物理逻辑），都留在同一个线程里处理。边做边提交并推送，给我留一个随时能试玩的构建版本。</p>
+              <p class="prompt-text is-en" hidden>If it's easy to undo, just make the call and let me know what it was.
+If you want to change the save format, or merge, ask me first and say what you'd pick. Anything touching the same files, like board physics, stays in the same thread. Commit and push as you go, and leave me a build I can try.</p>
+            </div>
+
+            <p><a href="https://x.com/ClaudeDevs/status/2108621476538781878" target="_blank" rel="noopener noreferrer">Projects</a> 在桌面端、网页端和移动端都已可用。如果你习惯在终端里工作，也可以让单个会话扮演类似角色：「你是编排者（orchestrator）。把每个任务交给独立 git worktree 里的后台子代理去执行，并检查它们带回来的结果。」</p>
+          </section>
+
+          <!-- Tip 3 -->
+          <section id="tip-3" class="tip-section">
+            <div class="tip-heading-row">
+              <h2 class="tip-heading"><span class="tip-num-badge">03</span><span>把应用做得能让 Claude 自己使用</span></h2>
+              <button class="heading-bm-btn" type="button" data-bm-toggle="tip-3" aria-label="收藏第 3 条建议" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span class="heading-bm-label">书签</span>
+              </button>
+            </div>
+
+            <p>如果整篇文章你只带走一条建议，那就带走这一条。Shred The Halls 内置了可复现的随机种子（seeded randomness）、可单步推进的时钟，以及直接复用了对手逻辑的自动驾驶（autopilot）。这意味着 Claude 可以把任意角色放到山上的任意位置，并停在任意一帧。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2132731645308624896.jpg" alt="Claude 跳过前 2.5 公里直接检查 Santa's Leap 跳台的示意图" width="2032" height="702">
+              <figcaption>为了检查 Santa’s Leap 跳台，Claude 直接跳过了前两公里半的赛道。</figcaption>
+            </figure>
+
+            <p>它甚至可以在完全不渲染画面的情况下无头试玩，从而在 10 秒内跑完 36 局——相当于足足一个小时的滑雪时长。这样它就能用三种不同玩法，把「角色 × 模式」的所有组合全测一遍：</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2132667711369191424.jpg" alt="36 局无头试玩覆盖所有角色与模式组合的测试结果表" width="2280" height="915">
+            </figure>
+
+            <p>你的应用可能需要一份预置数据的测试数据库、一个测试账号，以及能够直达每个冷门状态页面的链接。不妨在开发下一个功能之前，先让 Claude 把这些基础设施搭好，后续所有会话都能受益。在桌面端，Claude 可以在 Browser 面板里验证改动；在终端里，试试 <code>/verify</code>。</p>
+
+            <p>为了把「如何启动应用」固化下来，可以创建一个名为 <code>verify</code> 的 skill，放在 <code>.claude/skills/</code> 目录下。以这款游戏为例，里面记录了如何启动、选角色，以及如何直接跳到 Santa’s Leap。Claude 会在提交改动前主动调用这个 <a href="https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/" target="_blank" rel="noopener noreferrer">verify skill</a>。</p>
+
+            <p>一旦 Claude 能够量化测量某件事，你就可以给它设定一个目标：</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制命令（/goal 目标约束）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">/goal 任何角色都不能仅靠一直按住上方向键就赢得比赛，同时自动驾驶仍能用全部四个角色获胜。不得修改雪板操控逻辑或测试本身。每轮打印排名结果。或者在 25 轮后停止。</p>
+              <p class="prompt-text is-en" hidden>/goal no rider can win the race by only holding the up arrow, and the
+autopilot still wins with all four. No edits to board handling or the test. Print the standings each round. Or stop after 25 turns.</p>
+            </div>
+
+            <p>只要<a href="https://code.claude.com/docs/en/goal" target="_blank" rel="noopener noreferrer">设定了目标</a>，每轮结束时都会有第二个模型进行检查，如果未达标就把 Claude 退回去继续做。那个评审模型只能看到对话内容，所以务必让 Claude 把证据直接打印出来。你还需要明确写清「哪些东西不许改」，因为最容易钻的空子就是把比赛改得根本赢不了。</p>
+
+            <p>还有一条铁律：不要让 Claude 去动测试本身。如果一次改动能够篡改评判它的检查，那这套检查就彻底失效了。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2132667816189075456.jpg" alt="Claude 使用 /goal 迭代调整并验证四个角色表现的过程截图" width="2280" height="1158">
+            </figure>
+          </section>
+
+          <!-- Tip 4 -->
+          <section id="tip-4" class="tip-section">
+            <div class="tip-heading-row">
+              <h2 class="tip-heading"><span class="tip-num-badge">04</span><span>在 Artifacts 里做审美与交互决策</span></h2>
+              <button class="heading-bm-btn" type="button" data-bm-toggle="tip-4" aria-label="收藏第 4 条建议" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span class="heading-bm-label">书签</span>
+              </button>
+            </div>
+
+            <p>一份文字方案没法告诉我，相机到底应该跟在 Clawd 身后 3.4 米还是 7 米。但只要让我亲自上板滑五秒钟，答案立刻就出来了。</p>
+
+            <p>所以每当遇到关乎「品味与手感」的问题，就让它生成一个 <a href="https://code.claude.com/docs/en/artifacts" target="_blank" rel="noopener noreferrer">artifact</a>——一个可交互的实时页面，Claude 可以直接从终端或桌面端将其发布为私有链接。</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制提示词（生成交互调参页）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">为 Aurora Woods 制作一个包含三种镜头的 artifact。凡是你只能靠猜的参数都加上滑块，再放一个按钮，可以把我的选择一键复制成提示词。</p>
+              <p class="prompt-text is-en" hidden>Make an artifact with three cameras for Aurora Woods. Add sliders
+for anything you had to guess, and a button that copies my choices
+as a prompt.</p>
+            </div>
+
+            <p>有些 artifacts 可以长期存在，随着开发推进让 Claude 自动更新；另一些则是「用完即弃」的一次性小工具，专门帮你快速拍板。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2132668060863737856.jpg" alt="展示同一局同一瞬间三种相机视角的交互式调参 artifact 截图" width="2880" height="1800">
+              <figcaption>专门为单次决策做的用完即弃小工具：同一局、同一瞬间的三种相机视角对比。</figcaption>
+            </figure>
+
+            <p>我的同事 Felix Rieseberg <a href="https://felixrieseberg.com/made-by-mechanical-means/" target="_blank" rel="noopener noreferrer">改版个人网站</a>时，一共迭代了约 25 个原型，并对自己喜欢的方案又各要了 5 种变体。整个项目大约开了 60 个线程，而且他大部分时间都是在手机上完成的。</p>
+
+            <p>但你终究还是得亲自去玩。Claude 可以告诉你「按一个键就能跑赢雪崩」，但究竟是「太简单了」，还是「对圣诞节早上的五岁小孩来说刚刚好」，只有你才能做决定。</p>
+
+            <p>如果是一个全新的应用，不妨先要一个可点击浏览主要界面流程的交互原型页，调到自己满意为止，再让 Claude 基于它去构建正式版本。</p>
+          </section>
+
+          <!-- Tip 5 -->
+          <section id="tip-5" class="tip-section">
+            <div class="tip-heading-row">
+              <h2 class="tip-heading"><span class="tip-num-badge">05</span><span>让子代理互相辩论与证伪</span></h2>
+              <button class="heading-bm-btn" type="button" data-bm-toggle="tip-5" aria-label="收藏第 5 条建议" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span class="heading-bm-label">书签</span>
+              </button>
+            </div>
+
+            <p>我并不需要给智能体画一张组织架构图。Claude 自己很擅长拆分工作，很多时候单个智能体就够用了——本文整套游戏试玩就是在没有任何子代理的单个会话里跑完的。当你确实想动用多个代理时，关键在于「给每个代理多少上下文」：</p>
+
+            <ul>
+              <li><strong>如果是支线任务，就给它完整上下文。</strong>在终端中，<code>/subtask</code> 会启动一个了解你当前完整对话的子代理并返回结果；或者如果你突然想试试更陡峭的 U 型槽，可以用 <code>/fork</code> 把对话克隆成一个新会话。</li>
+              <li><strong>如果是代码审查，就几乎什么上下文都别给。</strong>一个全新的子代理不知道你的代码「本来应该为什么能跑通」，所以直接把应用丢给它，让它想办法弄崩它。一个从未看过我开发过程的 Claude，真的发现按下 <code>V</code> 切换到 Wide 广角视角后，暂停菜单上仍然显示着「Chase camera（追随视角）」。针对 diff 改动，<code>/code-review</code> 就能帮你做这件事。但别让它无限循环下去——我们自己曾有一个 PR 在作者叫停前跑了<a href="https://claude.dev/blog/solving-code-review-at-anthropic/" target="_blank" rel="noopener noreferrer">超过五十轮审查与修复</a>。如果三轮之后还在不停发现新问题，就该退后一步重新审视整体方案了。</li>
+              <li><strong>如果是大范围排查，就只给它各自那一块切片。</strong>说一句「Use a workflow（使用工作流）」，Claude 就会<a href="https://code.claude.com/docs/en/workflows" target="_blank" rel="noopener noreferrer">写一段脚本</a>来调度多个智能体，这样山脚下的小镇就能得到和山顶一样多的关注度。（Pro 用户请在 <code>/config</code> 中开启 Dynamic workflows。）</li>
+            </ul>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制提示词（多代理压测 + 证伪）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">使用工作流对雪山全部九个区域做压力测试：倒着落地、横着撞栏杆、在半空中暂停。把每条发现都交给一个全新的代理去尝试证伪。最终只输出能够被复现的问题。</p>
+              <p class="prompt-text is-en" hidden>Use a workflow to stress test all nine zones of the mountain: land
+upside down, hit rails sideways, pause in midair. Delegate each finding
+to a new agent that attempts to disprove it. Output only findings that
+can be reproduced.</p>
+            </div>
+
+            <p>务必保留最后那两句话，否则你整个下午都得用来人工核实一堆「听起来像真的」Bug 报告。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2132668179545780224.png" alt="工作流并行压测九个雪山区域并交给独立代理证伪的过程示意图" width="2280" height="1050">
+            </figure>
+          </section>
+
+          <!-- Tip 6 -->
+          <section id="tip-6" class="tip-section">
+            <div class="tip-heading-row">
+              <h2 class="tip-heading"><span class="tip-num-badge">06</span><span>用 TLA+ 来验证你的状态机</span></h2>
+              <button class="heading-bm-btn" type="button" data-bm-toggle="tip-6" aria-label="收藏第 6 条建议" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span class="heading-bm-label">书签</span>
+              </button>
+            </div>
+
+            <p>有些 Bug 只会在谁也没试过的特定事件顺序下才会爆发。</p>
+
+            <p>借助 TLA+，你可以定义系统的各种状态，再由模型检测器穷举所有可能的执行顺序。我们很多人没时间专门学 TLA+，但现在你可以直接让 Claude 帮你写。</p>
+
+            <p>Claude Code 的创始人 Boris Cherny 曾用证明语言 Lean 对 Claude Agent SDK 做过类似的事情，短短几条提示词就产出了 <a href="https://x.com/bcherny/status/2102543349102338309" target="_blank" rel="noopener noreferrer">16 个修复 Bug 的 PR</a>。</p>
+
+            <p>为了写这篇文章，Claude 也用 TLA+ 检查了 Shred The Halls。它敏锐地发现「完成一局滑行」和「保存成绩」之间存在一个时间窗口，于是写了一个 18 行的模型并加上了一条规则：<em>完成的滑行永远必须计入成绩</em>。检测器只用了四步就击穿了这条规则。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2132668261850611712.png" alt="18 行 TLA+ 模型检测在四步内发现分数丢失漏洞的输出截图" width="2808" height="2502">
+            </figure>
+
+            <p>原来当玩家冲线后，在成绩正式保存前有一段三秒钟的庆祝动画。如果你在这三秒内暂停并点击「重新开始」，成绩就会被直接清空。Claude 在浏览器里成功复现了这个问题：赢下了 496,682 分，结果个人最高分却变成了 0。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2132668416880414720.jpg" alt="浏览器中复现 496,682 分变成个人最高分 0 的截图" width="2280" height="1026">
+            </figure>
+
+            <p>修起来其实只要一行代码。但这个 Bug 在之前的 36 局自动试玩里一次都没撞上，因为自动驾驶从不会「不耐烦」。如果你正在写自动保存、重试或同步这类逻辑，可以试试：</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制提示词（TLA+ 形式化建模）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">用 TLA+ 为同步逻辑建模，并用通俗语言陈述不变量（invariants）。先在实际实现中复现每一个反例，然后再进行修复。</p>
+              <p class="prompt-text is-en" hidden>Model the sync logic in TLA+. State the invariants in English.
+Reproduce each counterexample in the actual implementation, and only then fix it.</p>
+            </div>
+
+            <p>遇到顺序/并发问题用 TLA+；要证明对所有输入都成立的性质（比如「连击倍率永远不超过 10」或「退款金额永远不超过实付金额」），则用 Lean。但要注意，无论哪种工具，你测的都是代码的「模型」，模型本身也可能出错。所以务必亲自读一遍规则，并要求看到真实复现。</p>
+
+            <p>如果你暂时不想上 TLA+，<a href="https://claude.dev/blog/how-the-claude-code-team-thinks-about-verification/" target="_blank" rel="noopener noreferrer">属性测试（property tests）</a>也是约束智能体保持诚实的好办法。写下一条你认为绝不可能失败的断言（「完成的滑行永远必须计入成绩」），然后用 <code>fast-check</code> 或 <code>Hypothesis</code> 这类库生成成千上万组随机输入（包括暂停和重开）去尽力证伪它。</p>
+          </section>
+
+          <!-- Tip 7 -->
+          <section id="tip-7" class="tip-section">
+            <div class="tip-heading-row">
+              <h2 class="tip-heading"><span class="tip-num-badge">07</span><span>合上笔记本电脑</span></h2>
+              <button class="heading-bm-btn" type="button" data-bm-toggle="tip-7" aria-label="收藏第 7 条建议" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span class="heading-bm-label">书签</span>
+              </button>
+            </div>
+
+            <p>Shred The Halls 的预告片共有 17 个镜头、1,400 帧，全是一帧一帧渲染出来的。这种活完全没必要有人守在屏幕前干等。本文中的所有自动试玩也都是在云端跑完的。</p>
+
+            <p>云端会话最爽的地方在于：你合上笔记本电脑后它们依然会继续运行，而且你可以在任何地方回复它们。<a href="https://claude.dev/blog/claude-code-in-the-cloud/" target="_blank" rel="noopener noreferrer">cloud sessions</a> 让我出门在外也能拿手机继续推进这个游戏。当你还在根据已构建的成果不断调整方向时，可以边看边改；一旦明确了「完成」的标准，就可以彻底放手交给它。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2132668501081149440.jpg" alt="在本地调好刻滑手感后将预告片渲染任务派发到云端的示意图" width="2880" height="1880">
+              <figcaption>调好刻滑手感，然后把预告片渲染交给云端。</figcaption>
+            </figure>
+
+            <p>只要你的电脑保持唤醒状态，本地开发任务也可以让你安心走开。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2132668830036221952.jpg" alt="远程查看与操控本地运行中会话的示意图" width="2280" height="1311">
+            </figure>
+
+            <figure class="article-figure">
+              <img src="assets/img_2132668925955719168.jpg" alt="在移动端或远端同时协作云端与本地会话的示意图" width="2240" height="1780">
+            </figure>
+
+            <p>一旦你的机器连接成功，同一个项目就可以同时混用这两种环境。比如，某个任务需要用到你的 VPN 或模拟器来验证触控输入，就可以专门指定那个线程在你本机上运行。</p>
+
+            <p>离开电脑前，记得保护好主分支并配置好 auto mode（自动模式）。云端 Project 线程不会应用你仓库里的 hooks 或权限规则，因此请把必需的检查写进 CI，并尽量少共享密钥。入门配置可以参考 Claude Code 的<a href="https://code.claude.com/docs/en/best-practices" target="_blank" rel="noopener noreferrer">最佳实践</a>。</p>
+
+            <p>对于本地会话，你还可以更进一步，为那些不可逆的操作（比如丢弃未提交改动）加上 <a href="https://code.claude.com/docs/en/permissions" target="_blank" rel="noopener noreferrer">deny rules（拒绝规则）</a>。Claude Code 会在 auto mode 介入之前就优先检查这些规则。</p>
+          </section>
+
+          <!-- Tip 8 -->
+          <section id="tip-8" class="tip-section">
+            <div class="tip-heading-row">
+              <h2 class="tip-heading"><span class="tip-num-badge">08</span><span>像收件箱一样对待本地会话</span></h2>
+              <button class="heading-bm-btn" type="button" data-bm-toggle="tip-8" aria-label="收藏第 8 条建议" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span class="heading-bm-label">书签</span>
+              </button>
+            </div>
+
+            <p>有些时候还是在本地跑最合适。在我那个没有 GPU 的云端会话里，Shred The Halls 渲染一帧要花 1 到 3 秒。用来截张图倒还够用，但根本看不出雪崩滑下来的时候到底顺不顺滑。</p>
+
+            <p>在终端里，你可以运行 <code>claude agents</code> 查看<a href="https://code.claude.com/docs/en/agent-view" target="_blank" rel="noopener noreferrer">所有后台会话的列表</a>。你也可以直接输入一个新任务启动后台会话，它会在动手修改前自动切进一个新的 git worktree。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2132669009246232576.png" alt="终端中运行 claude agents 展示多个后台会话状态的界面截图" width="2808" height="1647">
+            </figure>
+
+            <p>在<a href="https://code.claude.com/docs/en/desktop" target="_blank" rel="noopener noreferrer">桌面端应用</a>里，Claude 能够读取并向你其他的本地桌面会话发消息。所以你可以直接问其中一个：「我哪些会话现在需要我处理？另外幽灵车手和对手节奏的改动快要冲突了吗？」然后按住 Option 键点击某个会话（Windows 和 Linux 为 Alt 键），就能在分屏视图中直接打开它。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2132669264868126720.jpg" alt="桌面端分屏视图：Aurora 会话回答问题，旁边 iOS 触控会话等待用户回复" width="2880" height="1632">
+              <figcaption>Aurora 会话回答了提问，旁边的 iOS 触控会话同时打开并等待它的下一个问题。</figcaption>
+            </figure>
+
+            <p>几个能让本地多会话体验更丝滑的小技巧：</p>
+
+            <ul>
+              <li>把你的开发环境 <code>.env</code> 文件列进 <code>.worktreeinclude</code>，这样<a href="https://code.claude.com/docs/en/worktrees" target="_blank" rel="noopener noreferrer">新建的 worktree</a> 在创建时就会自动带上它。</li>
+              <li>让 Claude 给每个 worktree 分配独立的端口和数据库，防止这个会话高高兴兴地去验证了另一个会话里的雪崩场景。</li>
+              <li>如果你希望新的 worktree 基于你尚未推送的本地提交创建（而不是远端默认分支），就把 <code>worktree.baseRef</code> 设为 <code>"head"</code>。</li>
+              <li>如果当前是你信任的仓库，可以在前台终端会话结束时运行 <code>/ship</code>。Claude 会自动<a href="https://code.claude.com/docs/en/ship-command" target="_blank" rel="noopener noreferrer">创建 PR</a>、完成审查，并一路处理 CI 失败和评审意见，直到准备好等你点击合并。</li>
+            </ul>
+
+            <p>不过，凡是有风险的改动，以及未来其他代码都会效仿的架构模式，我依然希望由<a href="https://claude.dev/blog/solving-code-review-at-anthropic/" target="_blank" rel="noopener noreferrer">人类来阅读或验证</a>（结合 Claude 提供的证据）。</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2132669755614273536.jpg" alt="/ship 创建并准备待合并 PR 的流程截图" width="2280" height="1050">
+            </figure>
+          </section>
+
+          <!-- Tip 9 -->
+          <section id="tip-9" class="tip-section">
+            <div class="tip-heading-row">
+              <h2 class="tip-heading"><span class="tip-num-badge">09</span><span>放心让它自动压缩上下文</span></h2>
+              <button class="heading-bm-btn" type="button" data-bm-toggle="tip-9" aria-label="收藏第 9 条建议" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span class="heading-bm-label">书签</span>
+              </button>
+            </div>
+
+            <p>当对话变得很长时，Claude 会自动用一份摘要替换旧对话并继续工作。在当前的 1M token 模型上，这一行为默认发生在<a href="https://code.claude.com/docs/en/model-config#compaction-near-400k-on-a-1m-model" target="_blank" rel="noopener noreferrer">约 400k token 附近</a>——我通常不会去动这个默认设置。</p>
+
+            <p>摘要的问题在于会丢掉一部分细节，不过绝大多数时候这并无大碍。真正该问自己的是：一个全新的会话，光靠磁盘上的文件能不能无缝接上？我曾误打误撞验证过这件事——负责试玩 Shred The Halls 的那个会话拥有全部游戏文件，但没有任何前期对话记录，结果几分钟内就顺畅开滑了。</p>
+
+            <p>它唯一没法还原的，是「当初为什么这么决定」。比如游戏的存档键名叫做 <code>clawdmus</code>，但没人写下原因。如果有人好心想把它「清理」得和游戏标题一致，所有玩家辛苦解锁的滑雪板就会瞬间清空。由于根目录的 <code>CLAUDE.md</code> 每次压缩后都会被重新加载，我建议在里面记上一笔：</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制规则（CLAUDE.md 防丢备注）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">在长任务中，请维护一份 NOTES.md，记录目标、我们做出的决定及原因、哪些尝试没走通，以及下一步计划。每次上下文压缩后先去读它。
+不要重命名 clawdmus 存档键名，现有玩家的存档都依赖它。</p>
+              <p class="prompt-text is-en" hidden>On long tasks, keep a NOTES.md with the goal, what we decided and why, what didn't work, and what's next. Go read it after you compact.
+Don't rename the clawdmus save key. Existing saves depend on it.</p>
+            </div>
+
+            <p>这些笔记在你把任务迁移到云端、或者周一回来继续开工时同样大有用处。如果你想从源头就避免把对话弄乱，随口插问用 <code>/btw</code>，走岔了路就用 <code>/rewind</code> 回退（别在对话里和它争辩纠缠）。你也可以主动告诉 Claude 下一步打算做什么：<code>/compact keep the carving and camera decisions, the trailer is next.</code></p>
+
+            <p>有时某次弯路走得太远，回退也救不回来了。那时候我会直接扔掉那个构建，让 Claude 把踩坑学到的经验记下来，然后带着一段写得更好的开场白重开一个新会话。</p>
+          </section>
+
+          <!-- Tip 10 -->
+          <section id="tip-10" class="tip-section">
+            <div class="tip-heading-row">
+              <h2 class="tip-heading"><span class="tip-num-badge">10</span><span>让 Claude 帮你搭建自己的工作流工具</span></h2>
+              <button class="heading-bm-btn" type="button" data-bm-toggle="tip-10" aria-label="收藏第 10 条建议" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span class="heading-bm-label">书签</span>
+              </button>
+            </div>
+
+            <p>每当你心想「要是 Claude Code 能多干某件事就好了」，直接描述出来，<a href="https://claude.dev/blog/getting-started-with-claude-code-mods/" target="_blank" rel="noopener noreferrer">让它做个 mod</a>。Mod 在终端和桌面端都能用。</p>
+
+            <p>举个例子，我让 Claude 做了 <strong>Blast Radius</strong>（在危险命令执行前暂停，向你展示它会影响什么）和 <strong>Token Weather</strong>（上下文窗口的「天气预报」）。（好吧，我知道刚说过放心让它压缩上下文，但我出发滑行前还是喜欢先看一眼天气。）</p>
+
+            <figure class="article-figure">
+              <img src="assets/img_2132669903320850432.png" alt="输入框上方显示 Token Weather 插件，三个子代理并行处理雪崩问题且不占用主上下文" width="2808" height="1761">
+              <figcaption>输入框上方的 Token Weather。三个子代理正在处理雪崩问题，它们的工作过程不会挤占主上下文。</figcaption>
+            </figure>
+
+            <p>如果你发现自己在重复做同一件事，就把它自动化。同一个问题纠正了两次？写成一条 lint 规则。有 Bug 成了漏网之鱼？问问它当初应该由哪项检查拦住，然后让 Claude 在修复 Bug 的同时把检查也加上。同一段提示词发了一遍又一遍？用定时任务（scheduled task），这样连第一条消息都省得你亲自发了。下面是我给 Shred The Halls 配的「雪场巡逻员」：</p>
+
+            <div class="prompt-card" data-prompt-card>
+              <div class="snippet-bar">
+                <span class="snippet-title">可复制命令（/schedule 定时巡检）</span>
+                <div class="snippet-actions">
+                  <div class="lang-switch" role="group" aria-label="切换提示词语言">
+                    <button class="lang-btn is-active" type="button" data-lang="zh">中文</button>
+                    <button class="lang-btn" type="button" data-lang="en">EN</button>
+                  </div>
+                  <button class="copy-btn" type="button">复制</button>
+                </div>
+              </div>
+              <p class="prompt-text is-zh">/schedule 每天晚上，用每个角色把 Shred The Halls 的每种模式都滑一遍。如果发现任何角色卡住或最高分没有保存，就提一个附带复现和修复的 PR；否则直接结束。</p>
+              <p class="prompt-text is-en" hidden>/schedule every night, ride Shred The Halls with every rider in every
+mode. If anyone gets stuck or a high score doesn't save, open a PR
+with a repro and a fix. Otherwise stop.</p>
+            </div>
+
+            <p>Claude 不会每次都修对。如果你醒来看到一个不想合并的 PR，就把 Claude 当时漏掉的信息补进上面那段提示词里，这样第二天晚上它就长记性了。另外，每当有新模型发布时，运行 <code>/doctor prompt-audit</code> 找出可以删掉的陈旧指令，给你的配置瘦个身。</p>
+          </section>
+
+          <!-- Conclusion -->
+          <section id="conclusion" class="tip-section">
+            <div class="tip-heading-row">
+              <h2 class="tip-heading"><span>今夜就试试</span></h2>
+              <button class="heading-bm-btn" type="button" data-bm-toggle="conclusion" aria-label="收藏结语" aria-pressed="false">
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 2.5h8a.5.5 0 0 1 .5.5v10.5L8 10.6l-4.5 2.9V3a.5.5 0 0 1 .5-.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                <span class="heading-bm-label">书签</span>
+              </button>
+            </div>
+
+            <p>野心大一点！挑出那个你一直拖着没动手的大任务。</p>
+
+            <p>给它一段简明的背景说明，要求交出一段演示视频，然后安心睡觉去。等第二天早上醒来，想想你最想补发的「第二条消息」是什么——然后直接问 Claude：当初要提供什么，它才能自己一路做到那一步。</p>
+
+            <div class="pangram-card">
+              <div class="pangram-label">原文 AI 文本检测徽章（Pangram）</div>
+              <img src="assets/img_2132736805816676352.png" alt="Pangram 检测结果：Human-Written（AI 3%，AI-assisted 0%，Human 97%）" width="850" height="294">
+            </div>
+          </section>
+        </article>
+
+        <footer class="article-footer">
+          <span>原文作者：<a href="https://x.com/addyosmani" target="_blank" rel="noopener noreferrer">Addy Osmani (@addyosmani)</a></span>
+          <span>原文链接：<a href="https://x.com/addyosmani/status/2132737146096353512" target="_blank" rel="noopener noreferrer">How I use Claude Code to build apps</a></span>
+          <span>本页为中文翻译版，保留全部原图、预告视频与原文链接</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- 图片放大预览灯箱 -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="图片放大预览" aria-hidden="true">
+    <button id="lightbox-close" class="lightbox-close" type="button" aria-label="关闭预览">×</button>
+    <img id="lightbox-img" src="" alt="">
+    <p id="lightbox-caption" class="lightbox-caption"></p>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'oa_bookmarks_2132737146096353512';
+      const body = document.body;
+      const openBtn = document.getElementById('menu-open-btn');
+      const closeBtn = document.getElementById('menu-close-btn');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const tabToc = document.getElementById('tab-toc');
+      const tabBm = document.getElementById('tab-bookmarks');
+      const panelToc = document.getElementById('panel-toc');
+      const panelBm = document.getElementById('panel-bookmarks');
+      const bmList = document.getElementById('bm-list');
+      const bmEmpty = document.getElementById('bm-empty');
+      const bmHeaderRow = document.getElementById('bm-header-row');
+      const bmSummaryText = document.getElementById('bm-summary-text');
+      const bmCountBadge = document.getElementById('bm-count-badge');
+      const bmClearBtn = document.getElementById('bm-clear-btn');
+      const progressFill = document.getElementById('progress-fill');
+      const progressPct = document.getElementById('progress-pct');
+      const toastEl = document.getElementById('toast');
+
+      const SECTIONS = [
+        { id: 'intro', num: '序', title: '引言与 TL;DR' },
+        { id: 'tip-1', num: '01', title: '放开胆子，要求构建完整成品' },
+        { id: 'tip-2', num: '02', title: '对话一个 Claude，调度其他' },
+        { id: 'tip-3', num: '03', title: '让应用能被 Claude 自己操作' },
+        { id: 'tip-4', num: '04', title: '在 Artifacts 里做审美与决策' },
+        { id: 'tip-5', num: '05', title: '让子代理互相辩论与反证' },
+        { id: 'tip-6', num: '06', title: '用 TLA+ 检查你的状态机' },
+        { id: 'tip-7', num: '07', title: '合上笔记本电脑' },
+        { id: 'tip-8', num: '08', title: '像收件箱一样管理本地会话' },
+        { id: 'tip-9', num: '09', title: '放心让它自动压缩上下文' },
+        { id: 'tip-10', num: '10', title: '让 Claude 帮你搭建工作流工具' },
+        { id: 'conclusion', num: '终', title: '今夜就试试' }
+      ];
+
+      const navItems = Array.from(document.querySelectorAll('#panel-toc .nav-item[data-section]'));
+      const navLinks = Array.from(document.querySelectorAll('#panel-toc .nav-link'));
+      const isMobile = () => window.matchMedia('(max-width: 960px)').matches;
+
+      openBtn.setAttribute('aria-expanded', String(!isMobile()));
+      window.addEventListener('resize', () => {
+        const expanded = isMobile()
+          ? body.classList.contains('sidebar-open')
+          : !body.classList.contains('sidebar-collapsed');
+        openBtn.setAttribute('aria-expanded', String(expanded));
+      });
+
+      function setMenuOpen(open) {
+        if (isMobile()) {
+          body.classList.toggle('sidebar-open', open);
+        } else {
+          body.classList.toggle('sidebar-collapsed', !open);
+        }
+        openBtn.setAttribute('aria-expanded', String(open));
+      }
+
+      openBtn.addEventListener('click', () => setMenuOpen(true));
+      closeBtn.addEventListener('click', () => setMenuOpen(false));
+      backdrop.addEventListener('click', () => {
+        body.classList.remove('sidebar-open');
+        openBtn.setAttribute('aria-expanded', 'false');
+      });
+
+      navLinks.forEach((link) => {
+        link.addEventListener('click', () => {
+          if (isMobile()) {
+            body.classList.remove('sidebar-open');
+            openBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      });
+
+      // Toast 反馈
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('is-visible'), 1800);
+      }
+
+      // 左侧「目录 / 书签」标签切换
+      function switchTab(tab) {
+        const isToc = tab === 'toc';
+        tabToc.classList.toggle('is-active', isToc);
+        tabToc.setAttribute('aria-selected', String(isToc));
+        tabBm.classList.toggle('is-active', !isToc);
+        tabBm.setAttribute('aria-selected', String(!isToc));
+        panelToc.hidden = !isToc;
+        panelBm.hidden = isToc;
+      }
+
+      tabToc.addEventListener('click', () => switchTab('toc'));
+      tabBm.addEventListener('click', () => switchTab('bookmarks'));
+
+      // 书签状态读写（localStorage 安全包裹）
+      function loadBookmarks() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed.filter((id) => SECTIONS.some((s) => s.id === id)) : [];
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function saveBookmarks(list) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        } catch (err) {
+          // 忽略存储限制
+        }
+      }
+
+      let bookmarks = loadBookmarks();
+
+      function renderBookmarks() {
+        bmCountBadge.textContent = String(bookmarks.length);
+        const hasAny = bookmarks.length > 0;
+        bmEmpty.hidden = hasAny;
+        bmHeaderRow.hidden = !hasAny;
+        bmSummaryText.textContent = '已收藏 ' + bookmarks.length + ' 个章节';
+
+        // 同步所有书签按钮状态
+        document.querySelectorAll('[data-bm-toggle]').forEach((btn) => {
+          const id = btn.dataset.bmToggle;
+          const saved = bookmarks.includes(id);
+          btn.classList.toggle('is-bookmarked', saved);
+          btn.setAttribute('aria-pressed', String(saved));
+          btn.title = saved ? '取消书签' : '加入书签';
+          const labelSpan = btn.querySelector('.heading-bm-label');
+          if (labelSpan) labelSpan.textContent = saved ? '已收藏' : '书签';
+        });
+
+        // 渲染书签面板列表（按文章顺序排序）
+        bmList.innerHTML = '';
+        const ordered = SECTIONS.filter((s) => bookmarks.includes(s.id));
+        ordered.forEach((sec) => {
+          const li = document.createElement('li');
+          li.className = 'nav-item';
+          li.dataset.bmItem = sec.id;
+
+          const a = document.createElement('a');
+          a.className = 'nav-link';
+          a.href = '#' + sec.id;
+          a.innerHTML = '<span class="nav-num">' + sec.num + '</span><span>' + sec.title + '</span>';
+          a.addEventListener('click', () => {
+            if (isMobile()) {
+              body.classList.remove('sidebar-open');
+              openBtn.setAttribute('aria-expanded', 'false');
+            }
+          });
+
+          const rmBtn = document.createElement('button');
+          rmBtn.className = 'nav-bm-btn is-bookmarked';
+          rmBtn.type = 'button';
+          rmBtn.title = '移除书签';
+          rmBtn.setAttribute('aria-label', '移除书签：' + sec.title);
+          rmBtn.innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+          rmBtn.addEventListener('click', () => toggleBookmark(sec.id));
+
+          li.appendChild(a);
+          li.appendChild(rmBtn);
+          bmList.appendChild(li);
+        });
+      }
+
+      function toggleBookmark(id) {
+        const sec = SECTIONS.find((s) => s.id === id);
+        if (!sec) return;
+        const idx = bookmarks.indexOf(id);
+        if (idx >= 0) {
+          bookmarks.splice(idx, 1);
+          showToast('已取消收藏：' + sec.title);
+        } else {
+          bookmarks.push(id);
+          showToast('已加入书签：' + sec.title);
+        }
+        saveBookmarks(bookmarks);
+        renderBookmarks();
+        updateScrollUI();
+      }
+
+      document.querySelectorAll('[data-bm-toggle]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleBookmark(btn.dataset.bmToggle);
+        });
+      });
+
+      bmClearBtn.addEventListener('click', () => {
+        bookmarks = [];
+        saveBookmarks(bookmarks);
+        renderBookmarks();
+        showToast('已清空所有书签');
+      });
+
+      renderBookmarks();
+
+      // 动态统计字数与阅读时长
+      function computeWordStats() {
+        const article = document.getElementById('article-body');
+        if (!article) return;
+
+        const clone = article.cloneNode(true);
+        clone.querySelectorAll('.snippet-bar, .prompt-text[hidden], figcaption, .pangram-label, .heading-bm-btn').forEach((el) => el.remove());
+
+        const text = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+        const cjkMatches = text.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || [];
+        const latinWords = text.match(/[A-Za-z0-9_./+-]+/g) || [];
+        const totalWordUnits = cjkMatches.length + latinWords.length;
+        const totalChars = text.replace(/\s/g, '').length;
+        const minutes = Math.max(1, Math.round(totalWordUnits / 400));
+
+        const imgs = document.querySelectorAll('.article-figure img, .pangram-card img').length;
+        const videos = document.querySelectorAll('.video-figure video').length;
+        const prompts = document.querySelectorAll('.prompt-card').length;
+
+        const zhCountEl = document.getElementById('stat-zh-count');
+        const zhCharsEl = document.getElementById('stat-zh-chars');
+        const readTimeEl = document.getElementById('stat-read-time');
+        const assetsEl = document.getElementById('stat-assets-summary');
+
+        if (zhCountEl) zhCountEl.textContent = totalWordUnits.toLocaleString('zh-CN') + ' 字';
+        if (zhCharsEl) zhCharsEl.textContent = totalChars.toLocaleString('zh-CN') + ' 非空字符（含代码）';
+        if (readTimeEl) readTimeEl.textContent = '约 ' + minutes + ' 分钟';
+        if (assetsEl) assetsEl.textContent = imgs + ' 张配图 · ' + videos + ' 视频 · ' + prompts + ' 模板';
+      }
+
+      computeWordStats();
+
+      // 滚动进度条与当前章节高亮
+      const sectionEls = SECTIONS.map((s) => document.getElementById(s.id)).filter(Boolean);
+
+      function updateScrollUI() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const pct = Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100)));
+        progressFill.style.width = pct + '%';
+        progressPct.textContent = pct + '%';
+
+        let activeId = SECTIONS[0].id;
+        const threshold = scrollTop + 140;
+        for (const el of sectionEls) {
+          if (el.offsetTop <= threshold) {
+            activeId = el.id;
+          } else {
+            break;
+          }
+        }
+        if (scrollTop + window.innerHeight >= document.documentElement.scrollHeight - 40) {
+          activeId = SECTIONS[SECTIONS.length - 1].id;
+        }
+
+        navItems.forEach((item) => {
+          const isMatch = item.dataset.section === activeId;
+          item.classList.toggle('is-active', isMatch);
+          const link = item.querySelector('.nav-link');
+          if (link) {
+            if (isMatch) link.setAttribute('aria-current', 'true');
+            else link.removeAttribute('aria-current');
+          }
+        });
+
+        bmList.querySelectorAll('.nav-item[data-bm-item]').forEach((item) => {
+          item.classList.toggle('is-active', item.dataset.bmItem === activeId);
+        });
+      }
+
+      let ticking = false;
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          requestAnimationFrame(() => {
+            updateScrollUI();
+            ticking = false;
+          });
+          ticking = true;
+        }
+      }, { passive: true });
+      updateScrollUI();
+
+      // 提示词卡片：中 / 英切换
+      document.querySelectorAll('[data-prompt-card]').forEach((card) => {
+        const buttons = card.querySelectorAll('.lang-btn');
+        const zhEl = card.querySelector('.prompt-text.is-zh');
+        const enEl = card.querySelector('.prompt-text.is-en');
+        buttons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const lang = btn.dataset.lang;
+            buttons.forEach((b) => b.classList.toggle('is-active', b === btn));
+            if (zhEl && enEl) {
+              zhEl.hidden = lang !== 'zh';
+              enEl.hidden = lang !== 'en';
+            }
+          });
+        });
+      });
+
+      // 复制按钮
+      async function copyText(text, btn) {
+        const origLabel = btn.dataset.origLabel || btn.textContent;
+        btn.dataset.origLabel = origLabel;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            throw new Error('clipboard unavailable');
+          }
+          btn.textContent = '已复制';
+          btn.classList.add('is-copied');
+        } catch (err) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            btn.textContent = '已复制';
+            btn.classList.add('is-copied');
+          } catch (fallbackErr) {
+            btn.textContent = '请手动复制';
+          }
+        }
+        setTimeout(() => {
+          btn.textContent = origLabel;
+          btn.classList.remove('is-copied');
+        }, 1600);
+      }
+
+      document.querySelectorAll('.copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const card = btn.closest('[data-prompt-card]');
+          if (card) {
+            const visible = card.querySelector('.prompt-text:not([hidden])');
+            if (visible) copyText((visible.textContent || '').trim(), btn);
+          }
+        });
+      });
+
+      // 图片放大预览灯箱
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxCaption = document.getElementById('lightbox-caption');
+      const lightboxClose = document.getElementById('lightbox-close');
+
+      function openLightbox(img) {
+        lightboxImg.src = img.currentSrc || img.src;
+        lightboxImg.alt = img.alt || '';
+        const fig = img.closest('figure');
+        const cap = fig ? fig.querySelector('figcaption') : null;
+        lightboxCaption.textContent = cap ? cap.textContent : img.alt || '';
+        lightbox.classList.add('is-open');
+        lightbox.setAttribute('aria-hidden', 'false');
+        body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove('is-open');
+        lightbox.setAttribute('aria-hidden', 'true');
+        lightboxImg.src = '';
+        body.style.overflow = '';
+      }
+
+      document.querySelectorAll('.cover-figure img, .article-figure img, .pangram-card img').forEach((img) => {
+        img.addEventListener('click', () => openLightbox(img));
+      });
+
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox || e.target === lightboxClose) closeLightbox();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && lightbox.classList.contains('is-open')) {
+          closeLightbox();
+        }
+      });
+    })();
+  </script>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const themeBtns = Array.from(document.querySelectorAll('[data-theme-toggle]'));
+      function getEffectiveTheme() {
+        const explicit = root.dataset.theme;
+        if (explicit === 'light' || explicit === 'dark') return explicit;
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      function syncThemeLabels() {
+        const isDark = getEffectiveTheme() === 'dark';
+        const label = isDark ? '切换为浅色模式' : '切换为暗色模式';
+        themeBtns.forEach((btn) => {
+          btn.setAttribute('aria-label', label);
+          btn.setAttribute('title', label);
+          btn.setAttribute('aria-pressed', String(isDark));
+        });
+      }
+      themeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = getEffectiveTheme() === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = next;
+          try { localStorage.setItem('oa-article-theme', next); } catch (_) {}
+          syncThemeLabels();
+        });
+      });
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeLabels);
+      syncThemeLabels();
+    })();
+  </script>
+</body>
+</html>
