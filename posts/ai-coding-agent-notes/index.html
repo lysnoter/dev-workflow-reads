@@ -1,0 +1,2969 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI 编程智能体工程实践笔记</title>
+  <meta name="description" content="基于 9 篇一线实践与官方文档译文整理的 AI 编程智能体工程实践笔记，系统梳理范式转换与任务交办、上下文治理与规则分层、多代理编排与 Git Worktree 隔离、长任务记忆与止损、六层全链路验证体系及复利闭环。暖纸编辑风长文阅读页，支持浅色暗色切换、左侧章节目录与 Prompt 一键复制。">
+  <script>
+    (() => {
+      try {
+        const saved = localStorage.getItem('oa-article-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <style>
+    /* ==========================================================================
+       open-artifacts-article-style · 暖纸编辑风长文基准样式（冻结核心 Token 与布局）
+       请原样保留下方 CSS，不要修改基础色板、排版尺度与双栏结构。
+       ========================================================================== */
+    :root {
+      --ground: #f6f3ec;
+      --surface: #fdfcf9;
+      --surface-muted: #eee9de;
+      --surface-code: #1d1c19;
+      --ink: #1b1916;
+      --ink-secondary: #4a453e;
+      --ink-quiet: #696257;
+      --ink-code: #f0ede5;
+      --line: #ded7c9;
+      --line-strong: #c8bfb0;
+      --accent: #c96442;
+      --accent-hover: #b15435;
+      --accent-soft: #f3e4dc;
+      --ok: #266b4e;
+      --ok-soft: #e2efe8;
+
+      --sidebar-w: 288px;
+      --content-max: 760px;
+      --font-sans: system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font-serif: ui-serif, Georgia, "Songti SC", "STSong", "Noto Serif SC", serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      color-scheme: light;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --ground: #171614;
+        --surface: #201f1c;
+        --surface-muted: #292723;
+        --surface-code: #12110f;
+        --ink: #ece8df;
+        --ink-secondary: #c7c1b6;
+        --ink-quiet: #9d968a;
+        --ink-code: #ece8df;
+        --line: #34312c;
+        --line-strong: #4a453e;
+        --accent: #e08262;
+        --accent-hover: #eb987b;
+        --accent-soft: #3a2620;
+        --ok: #6cc29b;
+        --ok-soft: #1b3127;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --ground: #171614;
+      --surface: #201f1c;
+      --surface-muted: #292723;
+      --surface-code: #12110f;
+      --ink: #ece8df;
+      --ink-secondary: #c7c1b6;
+      --ink-quiet: #9d968a;
+      --ink-code: #ece8df;
+      --line: #34312c;
+      --line-strong: #4a453e;
+      --accent: #e08262;
+      --accent-hover: #eb987b;
+      --accent-soft: #3a2620;
+      --ok: #6cc29b;
+      --ok-soft: #1b3127;
+      color-scheme: dark;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 28px;
+      font-size: 16px;
+    }
+
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.78;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-x: hidden;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    a:hover {
+      color: var(--accent-hover);
+      border-bottom-color: var(--accent-hover);
+    }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 3px;
+    }
+
+    /* 整体双栏框架（桌面端侧边栏默认展开） */
+    .layout {
+      display: flex;
+      min-height: 100dvh;
+    }
+
+    /* 左侧固定目录菜单 */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      z-index: 40;
+      transition: transform 0.22s ease;
+    }
+
+    .sidebar-header {
+      padding: 18px 18px 14px;
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .sidebar-label {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--ink-quiet);
+    }
+
+    .sidebar-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .sidebar-collapse-btn,
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: transparent;
+      color: var(--ink-quiet);
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .sidebar-collapse-btn:hover,
+    .theme-toggle-btn:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+
+    /* 浅色/暗色图标切换：浅色显示月亮（切暗色），暗色显示太阳（切浅色） */
+    .icon-sun { display: none; }
+    .icon-moon { display: block; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .icon-sun { display: block; }
+      :root:not([data-theme="light"]) .icon-moon { display: none; }
+    }
+    :root[data-theme="dark"] .icon-sun { display: block; }
+    :root[data-theme="dark"] .icon-moon { display: none; }
+
+    .sidebar-doc-title {
+      font-family: var(--font-serif);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.42;
+      color: var(--ink);
+      margin: 0 0 12px;
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 4px;
+      background: var(--surface-muted);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 0.12s linear;
+    }
+
+    .progress-pct {
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-quiet);
+      min-width: 34px;
+      text-align: right;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 10px 24px;
+    }
+
+    .nav-group-label {
+      padding: 6px 10px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-quiet);
+      letter-spacing: 0.04em;
+    }
+
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-sublist {
+      list-style: none;
+      margin: 2px 0 6px 26px;
+      padding: 0 0 0 10px;
+      border-left: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      border-bottom: none;
+      color: var(--ink-secondary);
+      font-size: 13px;
+      line-height: 1.4;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-link.is-sub {
+      padding: 3px 8px;
+      font-size: 12px;
+      color: var(--ink-quiet);
+    }
+
+    .nav-link:hover {
+      background: var(--surface-muted);
+      color: var(--ink);
+      border-bottom: none;
+    }
+
+    .nav-link.is-active {
+      background: var(--accent-soft);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .nav-num {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-quiet);
+      margin-top: 2px;
+      min-width: 18px;
+    }
+
+    .nav-link.is-active .nav-num {
+      color: var(--accent);
+    }
+
+    .sidebar-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--ink-quiet);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sidebar-footer a {
+      color: var(--ink-secondary);
+      border-bottom-color: var(--line-strong);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sidebar-footer a:hover {
+      color: var(--accent);
+    }
+
+    .copy-mini-btn {
+      flex-shrink: 0;
+      border: 1px solid var(--line-strong);
+      background: var(--ground);
+      color: var(--ink-secondary);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .copy-mini-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .copy-mini-btn.is-copied {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    /* 桌面端收起菜单状态 */
+    body.sidebar-collapsed .sidebar {
+      transform: translateX(-100%);
+    }
+    body.sidebar-collapsed .main {
+      margin-left: 0;
+    }
+
+    /* 收起态与移动端左上角悬浮工具条（展开目录 + 浅/暗切换） */
+    .floating-controls {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 35;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+    body.sidebar-collapsed .floating-controls {
+      display: inline-flex;
+    }
+
+    .menu-toggle-btn,
+    .floating-theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 36px;
+      border: 1px solid var(--line-strong);
+      border-radius: 99px;
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .menu-toggle-btn {
+      padding: 0 12px;
+    }
+    .floating-theme-btn {
+      width: 36px;
+      padding: 0;
+    }
+    .menu-toggle-btn:hover,
+    .floating-theme-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 14, 12, 0.48);
+      z-index: 38;
+    }
+
+    /* 主阅读区 */
+    .main {
+      flex: 1;
+      min-width: 0;
+      margin-left: var(--sidebar-w);
+      padding: 40px 28px 88px;
+      transition: margin-left 0.22s ease;
+    }
+
+    .article-wrap {
+      max-width: var(--content-max);
+      margin: 0 auto;
+    }
+
+    /* 顶部来源标记与标题 */
+    .article-header {
+      margin-bottom: 24px;
+    }
+
+    .source-kicker {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 12px;
+      font-size: 13px;
+      color: var(--ink-quiet);
+      margin-bottom: 16px;
+    }
+
+    .badge-translation,
+    .badge-accent {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge-cat {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--line-strong);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+    }
+
+    .article-title {
+      font-family: var(--font-serif);
+      font-size: clamp(25px, 4.4vw, 39px);
+      font-weight: 700;
+      line-height: 1.26;
+      letter-spacing: -0.015em;
+      margin: 0 0 10px;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .article-en-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-style: italic;
+      color: var(--ink-quiet);
+      margin: 0 0 18px;
+      line-height: 1.45;
+    }
+
+    .article-standfirst {
+      font-size: 17.5px;
+      line-height: 1.72;
+      color: var(--ink-secondary);
+      margin: 0 0 22px;
+      padding-left: 16px;
+      border-left: 3px solid var(--accent);
+    }
+
+    .meta-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px 16px;
+      padding: 14px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .meta-cell {
+      min-width: 0;
+    }
+
+    .meta-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-quiet);
+      margin-bottom: 2px;
+    }
+
+    .meta-value {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.38;
+    }
+
+    /* 开头字数统计面板 */
+    .word-stats {
+      margin: 20px 0 32px;
+      padding: 16px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px 16px;
+    }
+
+    .stat-item {
+      min-width: 0;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--ink-quiet);
+      margin-bottom: 3px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.3;
+    }
+
+    .stat-value.is-compact {
+      font-size: 15.5px;
+      line-height: 1.5;
+    }
+
+    .stat-sub {
+      font-size: 11.5px;
+      color: var(--ink-quiet);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.35;
+    }
+
+    /* 正文排版 */
+    .article-body {
+      font-size: 16.5px;
+      line-height: 1.84;
+      color: var(--ink);
+    }
+
+    .article-body p {
+      margin: 0 0 1.28em;
+    }
+
+    .article-body ul,
+    .article-body ol {
+      margin: 0.4em 0 1.4em;
+      padding-left: 1.5em;
+    }
+
+    .article-body li {
+      margin-bottom: 0.58em;
+      line-height: 1.76;
+    }
+
+    .article-body li strong {
+      color: var(--ink);
+    }
+
+    .article-body blockquote,
+    .callout-quote {
+      margin: 18px 0 22px;
+      padding: 13px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      color: var(--ink-secondary);
+      font-size: 15.5px;
+      line-height: 1.72;
+    }
+
+    .article-body blockquote p:last-child,
+    .callout-quote p:last-child {
+      margin-bottom: 0;
+    }
+
+    .note-box {
+      margin: 18px 0;
+      padding: 13px 18px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      line-height: 1.72;
+      color: var(--ink-secondary);
+    }
+
+    .note-line {
+      font-size: 14px;
+      color: var(--ink-quiet);
+      font-style: italic;
+    }
+
+    .ending-rule {
+      margin: 36px 0 22px;
+      border: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .lead-in {
+      margin-bottom: 24px;
+    }
+
+    .article-section {
+      margin-top: 48px;
+      padding-top: 30px;
+      border-top: 1px solid var(--line);
+    }
+
+    .section-heading {
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 2.8vw, 27px);
+      font-weight: 700;
+      line-height: 1.34;
+      margin: 0 0 18px;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      text-wrap: balance;
+    }
+
+    .section-num-badge {
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      font-variant-numeric: tabular-nums;
+      transform: translateY(-2px);
+    }
+
+    .sub-heading {
+      font-family: var(--font-serif);
+      font-size: clamp(18.5px, 2.2vw, 21px);
+      font-weight: 700;
+      line-height: 1.38;
+      margin: 34px 0 14px;
+      color: var(--ink);
+      padding-top: 6px;
+    }
+
+    /* 内联代码 */
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.87em;
+      padding: 0.14em 0.42em;
+      border-radius: 4px;
+      background: var(--surface-muted);
+      color: var(--ink);
+      word-break: break-word;
+      border: 1px solid color-mix(in srgb, var(--line-strong) 45%, transparent);
+    }
+
+    /* 可复制代码块与 Prompt 卡片 */
+    .code-card {
+      margin: 18px 0 22px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-code);
+    }
+
+    .prompt-card {
+      margin: 18px 0 22px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-left: 3px solid var(--accent);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .snippet-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 14px;
+      font-size: 12px;
+    }
+
+    .code-card .snippet-bar {
+      background: rgba(255, 255, 255, 0.05);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: #b7b0a4;
+      font-family: var(--font-mono);
+    }
+
+    .prompt-card .snippet-bar {
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-quiet);
+    }
+
+    .snippet-title {
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .snippet-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-secondary);
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+
+    .code-card .copy-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #e6e0d5;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .copy-btn.is-copied {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .code-card .copy-btn.is-copied {
+      background: #1f3c2f;
+      border-color: #6cc29b;
+      color: #8ee0ba;
+    }
+
+    .code-card pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--ink-code);
+    }
+
+    .code-card pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      border: none;
+      font-size: inherit;
+    }
+
+    .prompt-text {
+      margin: 0;
+      padding: 14px 18px;
+      font-size: 15px;
+      line-height: 1.72;
+      color: var(--ink);
+      white-space: pre-line;
+    }
+
+    /* 表格 */
+    .table-wrap {
+      margin: 22px 0 26px;
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      line-height: 1.62;
+      min-width: 520px;
+    }
+
+    .data-table caption {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .data-table thead th {
+      text-align: left;
+      padding: 11px 16px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-quiet);
+      background: var(--surface-muted);
+      border-bottom: 1px solid var(--line-strong);
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+    }
+
+    .data-table tbody th,
+    .data-table tbody td {
+      padding: 12px 16px;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-secondary);
+      text-align: left;
+    }
+
+    .data-table tbody th {
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .data-table tbody tr:last-child th,
+    .data-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* 图表卡片与配图/视频容器 */
+    .diagram-card {
+      margin: 24px 0 28px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 22px 20px 18px;
+      overflow-x: auto;
+    }
+
+    .diagram-card svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .article-figure,
+    .video-figure {
+      margin: 26px 0 30px;
+    }
+
+    .article-figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      cursor: zoom-in;
+      transition: border-color 0.15s ease;
+    }
+
+    .article-figure img:hover {
+      border-color: var(--accent);
+    }
+
+    .video-figure video {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line-strong);
+      background: #111;
+    }
+
+    .article-figure figcaption,
+    .video-figure figcaption {
+      margin-top: 8px;
+      padding: 4px 6px 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--ink-quiet);
+      text-align: center;
+    }
+
+    .fig-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-right: 6px;
+      text-transform: uppercase;
+    }
+
+    /* 页脚 */
+    .article-footer {
+      margin-top: 48px;
+      padding-top: 22px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--ink-quiet);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px 18px;
+    }
+
+    /* 图片放大灯箱 */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(12, 11, 10, 0.9);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+
+    .lightbox.is-open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 82vh;
+      width: auto;
+      height: auto;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      cursor: default;
+      background: #f5f2eb;
+    }
+
+    .lightbox-caption {
+      margin-top: 14px;
+      color: #dfd9cf;
+      font-size: 13.5px;
+      max-width: 820px;
+      text-align: center;
+      line-height: 1.55;
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      width: 38px;
+      height: 38px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 50%;
+      background: rgba(30, 28, 25, 0.85);
+      color: #fff;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .lightbox-close:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* 响应式：窄屏与移动端 */
+    @media (max-width: 960px) {
+      .sidebar {
+        transform: translateX(-100%);
+        box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+      }
+      body.sidebar-open .sidebar {
+        transform: translateX(0);
+      }
+      body.sidebar-open .sidebar-backdrop {
+        display: block;
+      }
+      .main {
+        margin-left: 0;
+        padding: 66px 20px 64px;
+      }
+      .floating-controls {
+        display: inline-flex;
+      }
+      .meta-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .word-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .main {
+        padding: 64px 16px 56px;
+      }
+      .word-stats {
+        padding: 13px 14px;
+        gap: 10px 12px;
+      }
+      .stat-value {
+        font-size: 16.5px;
+      }
+      .article-standfirst {
+        font-size: 16px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .sidebar, .main, .progress-fill, a, .copy-mini-btn, .copy-btn { transition: none; }
+    }
+  </style>
+
+  <style id="site-back-nav-style">
+    .site-back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--line, #ded7c9);
+      background: var(--ground, #f6f3ec);
+      color: var(--ink-secondary, #4a453e);
+      font-family: var(--font-sans, system-ui, sans-serif);
+      font-size: 12.5px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .site-back-link:hover {
+      border-color: var(--accent, #c96442);
+      color: var(--accent, #c96442);
+      background: var(--accent-soft, #f3e4dc);
+      text-decoration: none;
+    }
+    .floating-home-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--line, #ded7c9);
+      background: var(--surface, #fdfcf9);
+      color: var(--ink-secondary, #4a453e);
+      font-family: var(--font-sans, system-ui, sans-serif);
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+    .floating-home-link:hover {
+      border-color: var(--accent, #c96442);
+      color: var(--accent, #c96442);
+      background: var(--accent-soft, #f3e4dc);
+      text-decoration: none;
+    }
+    .site-back-fallback {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      z-index: 900;
+    }
+  </style>
+</head>
+<body>
+  <!-- 收起态与移动端悬浮工具条 -->
+  <div class="floating-controls">
+    <a class="floating-home-link" href="../../" aria-label="返回文章目录" title="返回 Claude Code 工程实践译文集"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>首页</span></a>
+    <button id="menu-open-btn" class="menu-toggle-btn" type="button" aria-label="打开目录菜单" aria-controls="sidebar-nav" aria-expanded="true">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2.5 4h11M2.5 8h11M2.5 12h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <span>目录</span>
+    </button>
+    <button class="floating-theme-btn" type="button" data-theme-toggle aria-label="切换浅色或暗色模式" title="切换浅色 / 暗色模式">
+      <svg class="icon-moon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+      </svg>
+      <svg class="icon-sun" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <circle cx="8" cy="8" r="2.8" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </div>
+
+  <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="layout">
+    <!-- 左侧固定目录（桌面端默认展开，支持手动收起） -->
+    <aside id="sidebar-nav" class="sidebar" aria-label="文章目录导航">
+      <div class="sidebar-header">
+        <a class="site-back-link" href="../../" title="返回 Claude Code 工程实践译文集"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>返回文章目录</span></a>
+        <div class="sidebar-brand-row">
+          <span class="sidebar-label">文章目录</span>
+          <div class="sidebar-actions">
+            <button class="theme-toggle-btn" type="button" data-theme-toggle aria-label="切换浅色或暗色模式" title="切换浅色 / 暗色模式">
+              <svg class="icon-moon" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.8 5.8 0 1 0 6.8 6.8Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+              </svg>
+              <svg class="icon-sun" width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="8" cy="8" r="2.8" stroke="currentColor" stroke-width="1.4"/>
+                <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <button id="menu-close-btn" class="sidebar-collapse-btn" type="button" title="收起目录" aria-label="收起目录">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M10.5 3.5L6 8l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p class="sidebar-doc-title">AI 编程智能体工程实践笔记</p>
+        <div class="progress-wrap" aria-label="阅读进度">
+          <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+          <span id="progress-pct" class="progress-pct">0%</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul class="nav-list">
+          <li><a class="nav-link is-active" href="#sec-intro" data-section="sec-intro"><span class="nav-num">序</span><span>整理说明</span></a></li>
+          <li>
+            <a class="nav-link" href="#sec-1" data-section="sec-1"><span class="nav-num">01</span><span>范式转换与任务交办</span></a>
+            <ul class="nav-sublist">
+              <li><a class="nav-link is-sub" href="#sec-1-1" data-section="sec-1-1"><span>1.1 高层次目标提示词</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-1-2" data-section="sec-1-2"><span>1.2 反向访谈与迭代规划</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-1-3" data-section="sec-1-3"><span>1.3 单页 HTML 讲解与交互</span></a></li>
+            </ul>
+          </li>
+          <li>
+            <a class="nav-link" href="#sec-2" data-section="sec-2"><span class="nav-num">02</span><span>上下文治理与规则分层</span></a>
+            <ul class="nav-sublist">
+              <li><a class="nav-link is-sub" href="#sec-2-1" data-section="sec-2-1"><span>2.1 原则与威胁模型入库</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-2-2" data-section="sec-2-2"><span>2.2 CLI 优先与 MCP 接入</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-2-3" data-section="sec-2-3"><span>2.3 精简 AGENTS.md 与审计</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-2-4" data-section="sec-2-4"><span>2.4 软指导 vs. 硬门禁</span></a></li>
+            </ul>
+          </li>
+          <li>
+            <a class="nav-link" href="#sec-3" data-section="sec-3"><span class="nav-num">03</span><span>多代理编排与协作隔离</span></a>
+            <ul class="nav-sublist">
+              <li><a class="nav-link is-sub" href="#sec-3-1" data-section="sec-3-1"><span>3.1 复刻 Projects 编排层</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-3-2" data-section="sec-3-2"><span>3.2 三阶段上下文隔离</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-3-3" data-section="sec-3-3"><span>3.3 对抗式测试与证伪</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-3-4" data-section="sec-3-4"><span>3.4 Git 与 Worktree 规范</span></a></li>
+            </ul>
+          </li>
+          <li>
+            <a class="nav-link" href="#sec-4" data-section="sec-4"><span class="nav-num">04</span><span>长任务记忆与止损机制</span></a>
+            <ul class="nav-sublist">
+              <li><a class="nav-link is-sub" href="#sec-4-1" data-section="sec-4-1"><span>4.1 状态与决策持久化</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-4-2" data-section="sec-4-2"><span>4.2 上下文管理与止损</span></a></li>
+            </ul>
+          </li>
+          <li>
+            <a class="nav-link" href="#sec-5" data-section="sec-5"><span class="nav-num">05</span><span>全链路验证与测试体系</span></a>
+            <ul class="nav-sublist">
+              <li><a class="nav-link is-sub" href="#sec-5-1" data-section="sec-5-1"><span>5.1 启动、运行与验收技能</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-5-2" data-section="sec-5-2"><span>5.2 六层测试策略与选型</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-5-3" data-section="sec-5-3"><span>5.3 熔断、防篡改与分级把关</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-5-4" data-section="sec-5-4"><span>5.4 /verify 时机与套件维护</span></a></li>
+            </ul>
+          </li>
+          <li>
+            <a class="nav-link" href="#sec-6" data-section="sec-6"><span class="nav-num">06</span><span>复利闭环与过时习惯清单</span></a>
+            <ul class="nav-sublist">
+              <li><a class="nav-link is-sub" href="#sec-6-1" data-section="sec-6-1"><span>6.1 沉淀为永久护栏</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-6-2" data-section="sec-6-2"><span>6.2 可以放手的过时习惯</span></a></li>
+            </ul>
+          </li>
+          <li>
+            <a class="nav-link" href="#sec-appendix" data-section="sec-appendix"><span class="nav-num">附</span><span>附录与核对索引</span></a>
+            <ul class="nav-sublist">
+              <li><a class="nav-link is-sub" href="#sec-app-a" data-section="sec-app-a"><span>A. 9 篇原文索引</span></a></li>
+              <li><a class="nav-link is-sub" href="#sec-app-b" data-section="sec-app-b"><span>B. 原 22 条笔记落位核对</span></a></li>
+            </ul>
+          </li>
+        </ul>
+      </nav>
+    </aside>
+
+    <!-- 主阅读区 -->
+    <main class="main">
+      <div class="article-wrap">
+        <header class="article-header">
+          <div class="source-kicker">
+            <span class="badge-accent">工程实践笔记</span>
+            <span class="badge-cat">AI Coding Agents</span>
+          </div>
+          <h1 class="article-title">AI 编程智能体工程实践笔记</h1>
+          <p class="article-standfirst">从目标交办、上下文治理、多代理隔离编排，到全链路自验证与复利护栏——一份面向现代 AI 编程智能体的完整研发流程实践手册。</p>
+
+          <div class="meta-bar">
+            <div class="meta-cell">
+              <div class="meta-label">SOURCE</div>
+              <div class="meta-value">9 篇一线实践与译文</div>
+            </div>
+            <div class="meta-cell">
+              <div class="meta-label">APPROACH</div>
+              <div class="meta-value">原则通用 · 含落地范例</div>
+            </div>
+            <div class="meta-cell">
+              <div class="meta-label">FOCUS</div>
+              <div class="meta-value">编排 / 上下文 / 验证 / 复利</div>
+            </div>
+            <div class="meta-cell">
+              <div class="meta-label">DOCUMENT</div>
+              <div class="meta-value">AI_CODING_AGENT_NOTES.md</div>
+            </div>
+          </div>
+        </header>
+
+        <!-- 开头字数统计面板 -->
+        <section class="word-stats" aria-label="文章字数与阅读统计">
+          <div class="stat-item">
+            <div class="stat-label">正文字数</div>
+            <div class="stat-value">约 8,935 字</div>
+            <div class="stat-sub">含 848 个术语与代码词</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">预计阅读</div>
+            <div class="stat-value">约 22 分钟</div>
+            <div class="stat-sub">按 400 字 / 分钟估算</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">章节结构</div>
+            <div class="stat-value is-compact">6 章 · 2 附录</div>
+            <div class="stat-sub">17 个子节 · 覆盖 22 条核心要点</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-label">图表 / 范例</div>
+            <div class="stat-value is-compact">7 表 · 6 Prompt · 12 图</div>
+            <div class="stat-sub">9 张自适应 SVG + 3 张实景图</div>
+          </div>
+        </section>
+
+        <!-- 正文内容 -->
+        <article class="article-body">
+          <div id="sec-intro" class="lead-in">
+            <blockquote class="callout-quote">
+              <p><strong>整理说明</strong>：基于 <code>dist-site/posts/</code> 下 9 篇一线实践与官方文档译文，结合个人研发流程梳理而成。原则层采用工具无关的通用表述（统一称 <code>Agent</code> / <code>子代理</code> / <code>Skill</code> / <code>AGENTS.md</code>），同时保留原文中 Claude Code 的具体命令、文件路径与 Prompt 范例作为落地参考（当仓库已有 <code>AGENTS.md</code> 且未单独建 <code>CLAUDE.md</code> 时，Claude Code 会直接读取 <code>AGENTS.md</code>）。</p>
+            </blockquote>
+          </div>
+
+          <!-- ==================== 第一章 ==================== -->
+          <section id="sec-1" class="article-section">
+            <h2 class="section-heading">
+              <span class="section-num-badge">01</span>
+              <span>范式转换与任务交办</span>
+            </h2>
+            <p>过去受限于旧模型能力，开发者习惯把任务拆碎、写满每一步执行细节并紧盯进度。随着新一代模型具备更强的代码库探索与自纠错能力，核心瓶颈已经从“怎么把指令写得够细”转向“<strong>如何定义清晰目标、把控方向，并在高并发交付下维持人类对系统的心智模型</strong>”。</p>
+
+            <h3 id="sec-1-1" class="sub-heading">1.1 用更高层次的目标提示词，放大任务量级</h3>
+            <ul>
+              <li><strong>说清目标、约束与验收标准，把实现步骤留给 Agent</strong>（来源：Boris 篇 / 更大任务篇 / 构建应用篇）
+                <ul>
+                  <li>写死执行步骤往往会限制模型找到更优路径。面向现代模型，只需讲清<strong>期望结果、硬性约束、如何判定达标</strong>，其余由它自行探索。</li>
+                  <li><strong>注意区分“高层次目标”与“模糊提示词”</strong>（来源：最佳实践篇）：高层次不等于含糊其辞。涉及具体问题时，仍应直接给出文件路径、症状、验收标准或不可触碰的边界（例如“不改动支付 API，把耗时压到 2 秒以内，输出前后对比录屏”），而不要把实现路径写死。</li>
+                  <li><strong>有意识放大任务量级</strong>：不要因为对旧模型的刻板印象把需求缩水。比如从“修这一个失败测试”升级为“用 CI 数据找出所有偶发失败测试，从根因彻底修复并每周巡检”；从“修这一个 Bug”升级为“排查整个崩溃报告目录，归因复现、修复并补测试”。需要完整成品（含边界状态、交互闭环）时，可显式交代“做完整些（<code>be ambitious</code>）”。</li>
+                </ul>
+              </li>
+            </ul>
+
+            <div id="table-1" class="table-wrap">
+              <table class="data-table">
+                <caption>过度规定步骤与高层次目标提示词对比</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">维度</th>
+                    <th scope="col">过度规定步骤（低效）</th>
+                    <th scope="col">高层次目标提示词（推荐）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">怎么找</th>
+                    <td>遍历 <code>tests/unit/</code> 每个单测跑 5 遍，结果写进 <code>results.txt</code></td>
+                    <td>用 CI 历史数据定位偶发失败的测试</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">怎么查</th>
+                    <td>另起一个子代理逐条核对</td>
+                    <td>只要求查彻底、找到根因，不规定内部步骤</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">修哪些</th>
+                    <td>先发清单等人工勾选后再修</td>
+                    <td>修复全部偶发失败测试，并提供连续通过证据</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">复发防范</th>
+                    <td>未提及</td>
+                    <td>补齐缺失权限清单，并按周定期运行</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div id="card-prompt-1" class="prompt-card">
+              <div class="snippet-bar">
+                <span class="snippet-title">可复用 Prompt 参考 · 只给目标与约束</span>
+                <div class="snippet-actions">
+                  <button class="copy-btn" type="button" data-copy-target="prompt-1">复制</button>
+                </div>
+              </div>
+              <p id="prompt-1" class="prompt-text">src/export.js 里的 CSV 导出太慢了。请把导出 20,000 条读数的耗时降到 100 ms 以内，输出结果要与现在完全一致，且所有测试继续通过。具体怎么实现由你决定，完成后给我看优化前后的耗时对比。</p>
+            </div>
+
+            <h3 id="sec-1-2" class="sub-heading">1.2 开始大任务前：先让 Agent 访谈你，而非硬写静态长计划</h3>
+            <ul>
+              <li><strong>启动前先反向访谈</strong>（来源：更大任务篇 / 最佳实践篇）
+                <ul>
+                  <li>大型任务里往往藏着你没说清的隐性决策点，直接开干等于让 Agent 靠猜。动手前先让它读完相关代码，针对“回答会改变设计方案”的分叉逐个向你提问，并附上它的最佳猜测；如果你不熟悉这块代码，先让它做一次<strong>盲点排查（blind spot pass）</strong>，指出“你不知道自己不知道”的风险。</li>
+                </ul>
+              </li>
+              <li><strong>规划 ≠ 静态计划文档</strong>（来源：计划模式已死篇）
+                <ul>
+                  <li>强行把流程割裂成线性的“聊天 → 生成长篇规格文档 → 审批 → 实现”容易掉进瀑布陷阱：AI 生成的超长 Markdown 计划读起来极费劲，而且很多真实问题只有在动手试跑后才会浮现。</li>
+                  <li>更自然的研发节奏是连贯的迭代循环：<strong>理解 → 行动 → 检查 → 澄清 → 调整 → 再次行动</strong>。只有在需要跨会话交接或硬验收时，才把已拍板的关键决策沉淀为精炼规格（如 <code>SPEC.md</code>）或可视化页面。</li>
+                </ul>
+              </li>
+            </ul>
+
+            <figure id="fig-01-iterative-loop" class="article-figure">
+              <div class="diagram-card">
+                <svg viewBox="0 0 700 326" role="img" aria-label="旧线性瀑布计划流程与新迭代协作循环对比：旧模式按聊天、长篇计划、审批、执行单向推进容易在真实边界处卡壳；新模式在理解、行动、检查、澄清、调整、再次行动之间持续闭环，并结合反向访谈与盲点排查校准方向。">
+                  <defs>
+                    <marker id="loop-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--ink-quiet)"/>
+                    </marker>
+                    <marker id="loop-arrow-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--accent)"/>
+                    </marker>
+                    <marker id="loop-arrow-ok" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--ok)"/>
+                    </marker>
+                  </defs>
+
+                  <!-- 上半区：旧线性瀑布流 -->
+                  <text x="16" y="24" fill="var(--ink-quiet)" font-family="var(--font-mono)" font-size="11.5" font-weight="600">OLD · 线性瀑布计划（单向割裂）</text>
+                  <g>
+                    <rect x="16" y="38" width="96" height="44" rx="8" fill="var(--surface-muted)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                    <text x="64" y="65" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="13" font-weight="600">聊天对齐</text>
+
+                    <line x1="112" y1="60" x2="146" y2="60" stroke="var(--ink-quiet)" stroke-width="1.4" marker-end="url(#loop-arrow)"/>
+
+                    <rect x="148" y="38" width="128" height="44" rx="8" fill="var(--surface-muted)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                    <text x="212" y="65" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="13" font-weight="600">长篇静态计划</text>
+
+                    <line x1="276" y1="60" x2="310" y2="60" stroke="var(--ink-quiet)" stroke-width="1.4" marker-end="url(#loop-arrow)"/>
+
+                    <rect x="312" y="38" width="96" height="44" rx="8" fill="var(--surface-muted)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                    <text x="360" y="65" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="13" font-weight="600">人工审批</text>
+
+                    <line x1="408" y1="60" x2="442" y2="60" stroke="var(--ink-quiet)" stroke-width="1.4" marker-end="url(#loop-arrow)"/>
+
+                    <rect x="444" y="38" width="96" height="44" rx="8" fill="var(--surface-muted)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                    <text x="492" y="65" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="13" font-weight="600">埋头执行</text>
+
+                    <line x1="540" y1="60" x2="572" y2="60" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#loop-arrow-accent)"/>
+
+                    <rect x="574" y="38" width="110" height="44" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3"/>
+                    <text x="629" y="57" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="12" font-weight="700">真实边界暴露</text>
+                    <text x="629" y="73" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="10.5">计划失效返工</text>
+                  </g>
+
+                  <line x1="16" y1="106" x2="684" y2="106" stroke="var(--line)" stroke-width="1"/>
+
+                  <!-- 下半区：新迭代循环 -->
+                  <text x="16" y="132" fill="var(--ok)" font-family="var(--font-mono)" font-size="11.5" font-weight="700">NEW · 迭代协作循环（理解与实现交替推进）</text>
+
+                  <!-- 顶部三节点：理解 -> 行动 -> 检查 -->
+                  <g>
+                    <rect x="86" y="152" width="128" height="44" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"/>
+                    <text x="150" y="179" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">1. 理解</text>
+
+                    <line x1="214" y1="174" x2="284" y2="174" stroke="var(--ok)" stroke-width="1.6" marker-end="url(#loop-arrow-ok)"/>
+
+                    <rect x="286" y="152" width="128" height="44" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.5"/>
+                    <text x="350" y="179" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">2. 行动</text>
+
+                    <line x1="414" y1="174" x2="484" y2="174" stroke="var(--ok)" stroke-width="1.6" marker-end="url(#loop-arrow-ok)"/>
+
+                    <rect x="486" y="152" width="128" height="44" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"/>
+                    <text x="550" y="179" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">3. 检查</text>
+                  </g>
+
+                  <!-- 中心校准标注 -->
+                  <rect x="206" y="214" width="288" height="34" rx="17" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+                  <text x="350" y="235" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="12" font-weight="600">启动前反向访谈 · 盲点排查 · 按需沉淀 SPEC.md</text>
+
+                  <!-- 底部三节点：再次行动 <- 调整 <- 澄清 -->
+                  <g>
+                    <rect x="486" y="266" width="128" height="44" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"/>
+                    <text x="550" y="293" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">4. 澄清</text>
+
+                    <line x1="486" y1="288" x2="416" y2="288" stroke="var(--ok)" stroke-width="1.6" marker-end="url(#loop-arrow-ok)"/>
+
+                    <rect x="286" y="266" width="128" height="44" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"/>
+                    <text x="350" y="293" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">5. 调整</text>
+
+                    <line x1="286" y1="288" x2="216" y2="288" stroke="var(--ok)" stroke-width="1.6" marker-end="url(#loop-arrow-ok)"/>
+
+                    <rect x="86" y="266" width="128" height="44" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.5"/>
+                    <text x="150" y="293" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">6. 再次行动</text>
+                  </g>
+
+                  <!-- 左右闭环连接线 -->
+                  <line x1="550" y1="196" x2="550" y2="264" stroke="var(--ok)" stroke-width="1.6" marker-end="url(#loop-arrow-ok)"/>
+                  <line x1="150" y1="266" x2="150" y2="198" stroke="var(--ok)" stroke-width="1.6" marker-end="url(#loop-arrow-ok)"/>
+                </svg>
+              </div>
+              <figcaption><span class="fig-tag">FIG 01</span>参考《计划模式已死篇》重绘：告别“先写死长篇计划再埋头实现”的瀑布陷阱，转向短反馈、持续校准的迭代协作循环</figcaption>
+            </figure>
+
+            <h3 id="sec-1-3" class="sub-heading">1.3 用单页 HTML 讲解文档与交互制品保持“人在回路中”</h3>
+            <p>当大部分代码阅读交给机器后，靠逐行看琐碎 diff 既跟不上速度，也难以建立全局理解。更高效的方式是按需让 AI 生成可视化 HTML 产物（来源：代码审查篇 / HTML 威力篇 / Boris 篇 / 构建应用篇）：</p>
+            <ol>
+              <li><strong>按需生成单页 HTML 讲解文档（Explainer）</strong>
+                <ul>
+                  <li>当你想搞懂代码库中某个功能模块时，直接让 Agent <strong>读一遍相关代码，生成一份单页 HTML 讲解文档</strong>，反映代码此刻的真实状态（而非过时文档）。</li>
+                  <li>如果该模式高频复用，直接将其沉淀为<strong>可复用 Skill</strong>（例如专门的代码导读/架构讲解 Skill）。</li>
+                </ul>
+              </li>
+              <li><strong>用交互式 HTML 辅助审美、方案对比与 PR 审查</strong>
+                <ul>
+                  <li>HTML 相比长 Markdown（超过 100 行即难读）具备更高的信息密度与双向交互能力：可用于<strong>多方案网格并排对比</strong>、<strong>带页边批注和严重程度着色的 PR diff 审查页</strong>、<strong>带滑块/旋钮的交互调参原型</strong>，或<strong>用完即扔的配置/工单分诊编辑器</strong>。</li>
+                  <li><strong>关键技巧</strong>：始终在交互 HTML 里加一个 <strong>“复制为 Prompt / JSON / Diff”</strong> 按钮，把人类在界面上拍板的参数或排序一键回传给 Agent，形成紧凑的双向协作回路。</li>
+                </ul>
+              </li>
+            </ol>
+
+            <div id="card-prompt-2" class="prompt-card">
+              <div class="snippet-bar">
+                <span class="snippet-title">可复用 Prompt 参考 · 生成单页 HTML 讲解文档</span>
+                <div class="snippet-actions">
+                  <button class="copy-btn" type="button" data-copy-target="prompt-2">复制</button>
+                </div>
+              </div>
+              <p id="prompt-2" class="prompt-text">我没搞懂我们的限流器（rate limiter）到底是怎么工作的。请读一遍相关代码，生成一份单页 HTML 讲解文档：画一张令牌桶流程图，附上 3–4 段带批注的核心代码片段，并在底部加一个“常见踩坑（gotchas）”章节。按“让人只读一遍就能看懂”的标准去优化。</p>
+            </div>
+
+            <figure id="fig-02-rate-limiter" class="article-figure">
+              <img src="assets/fig-rate-limiter.png" alt="单页 HTML 讲解文档示例：How rate limiting works，包含左侧目录、源码文件清单、TL;DR 摘要、四个带行号的可折叠请求步骤与底部多标签页代码片段" loading="lazy">
+              <figcaption><span class="fig-tag">FIG 02</span>单页 HTML 讲解文档成品示意（来自《HTML 威力篇》）：直接呼应上方限流器 Prompt，带目录导航、可折叠请求链路、源码行号与多标签页代码片段。（点击可放大）</figcaption>
+            </figure>
+
+            <figure id="fig-03-interactive-button" class="article-figure">
+              <img src="assets/fig-interactive-button.png" alt="双向交互 HTML 调参示例：左侧 checkout-button.html 提供时长、缩放与阴影滑块及 Copy as prompt 按钮，右侧终端直接接收参数并更新真实组件代码" loading="lazy">
+              <figcaption><span class="fig-tag">FIG 03</span>双向协作回路示意（来自《HTML 威力篇》）：在交互式 HTML 中拖动滑块拍板参数，点击「Copy as prompt」一键粘贴回 Agent 直接更新真实组件代码。（点击可放大）</figcaption>
+            </figure>
+          </section>
+
+          <!-- ==================== 第二章 ==================== -->
+          <section id="sec-2" class="article-section">
+            <h2 class="section-heading">
+              <span class="section-num-badge">02</span>
+              <span>上下文治理与规则分层</span>
+            </h2>
+            <p>当 Agent 做出错误判断时，根因通常不是模型不够聪明，而是<strong>缺少它仅靠读代码看不到的上下文</strong>，或<strong>指令文件膨胀导致真正重要的规则被淹没</strong>。写任何说明前先用两个问题过滤：<em>“它能通过读代码自己找到吗？它会主动去看吗？”</em>——如果都是“是”，就别写（来源：最佳实践篇）。</p>
+
+            <h3 id="sec-2-1" class="sub-heading">2.1 把产品原则、设计原则与威胁模型写进代码库</h3>
+            <p>将团队做判断所依据的隐性准则显式版本化入库，让团队成员与 Agent 共享同一套决策基准（来源：Boris 篇）：</p>
+            <ul>
+              <li><code>docs/PRODUCT.md</code>：产品原则、核心目标与明确的非目标。</li>
+              <li><code>docs/DESIGN.md</code>：交互与视觉设计原则、取舍偏好。</li>
+              <li><code>docs/SECURITY.md</code>：安全边界与<strong>威胁模型（Threat Model）</strong>。</li>
+            </ul>
+            <blockquote class="callout-quote">
+              <p><strong>为什么威胁模型尤其关键</strong>：如果不写明真正的安全边界，模型往往会按最坏假设行事，导致在架构设计与实现时<strong>过于保守</strong>（增加不必要的防御复杂度或拒绝合理方案）。把团队真正在意与无需担忧的边界写清，模型的判断会合理得多。</p>
+            </blockquote>
+
+            <h3 id="sec-2-2" class="sub-heading">2.2 常用工具接入：CLI 优先，无 CLI 配 MCP</h3>
+            <p>每次 Agent 因为视野局限判断失误时，反问一句：“<em>换作是我，需要看到哪些上下文才能做对？</em>”然后把这些数据源一次性接给它（来源：Boris 篇 / 最佳实践篇 / 更大任务篇）：</p>
+            <ul>
+              <li><strong>已有成熟 CLI 优先用 CLI</strong>：例如已登录的 <code>gh</code>（拉取 PR、读评审意见），Agent 看一眼 <code>--help</code> 就能直接用，上下文开销极低。</li>
+              <li><strong>无 CLI 的外部系统配置 MCP</strong>：把日常高频工具（如 GitHub、Datadog、Slack、BigQuery、Google Docs、工单系统、内部平台等）配成统一可调用的 MCP，让 Agent 看到与你一致的线上日志、指标和协作上下文。</li>
+              <li><strong>注意控制工具上下文开销</strong>：每个已启用的 MCP 都会把工具名称和说明注入上下文；在 Claude Code 中可通过 <code>/mcp</code> 面板临时关闭当前任务用不到的服务器，保持上下文干净。</li>
+            </ul>
+
+            <h3 id="sec-2-3" class="sub-heading">2.3 保持 <code>AGENTS.md</code> 简短、定期审计与项目专用 Skill</h3>
+            <ul>
+              <li><strong><code>AGENTS.md</code> 控制在 200 行以内</strong>（来源：最佳实践篇 / 更大任务篇）
+                <ul>
+                  <li>指令文件会在每次会话中全量加载，过长会稀释注意力并降低遵循率。</li>
+                  <li><strong>只写代码库里读不出来的内容</strong>：精确的构建/测试/单测/Lint 命令、容易误导的遗留代码警告（如“某老目录仍在运行但新代码禁止照抄”）、未写入代码的团队决策、以及已经纠正过两次的同类错误。</li>
+                  <li>个人本地偏好放进被 <code>.gitignore</code> 忽略的本地文件（如 <code>CLAUDE.local.md</code>），不污染团队仓库。</li>
+                </ul>
+              </li>
+              <li><strong>局部规范按路径按需加载</strong>（来源：最佳实践篇）
+                <ul>
+                  <li>仅针对特定目录生效的规范（如 <code>src/api/**/*.ts</code> 的校验与 OpenAPI 约束），放入路径规则目录（如 <code>.claude/rules/*.md</code> 并配置 <code>paths:</code> 过滤），避免全局常驻。</li>
+                </ul>
+              </li>
+              <li><strong>针对项目编写专用 Skill</strong>（来源：最佳实践篇 / 更大任务篇）
+                <ul>
+                  <li>发版流程、故障排查手册、文档格式、项目验收脚本等完整流程，沉淀到项目专用 Skill（如 <code>.claude/skills/&lt;name&gt;/SKILL.md</code>）。Agent 平时只加载 Skill 的名称和简介，真正触发时才读取正文，比全塞进 <code>AGENTS.md</code> 省上下文得多。</li>
+                  <li>带不可逆副作用的 Skill（如正式发版），应显式禁止模型自行触发（如配置 <code>disable-model-invocation: true</code>），只允许人工手动调用。</li>
+                </ul>
+              </li>
+              <li><strong>定期审计过时、冗余或冲突的规则</strong>（来源：最佳实践篇 / 构建应用篇 / 更大任务篇）
+                <ul>
+                  <li>规则文件、Skill 和测试用例放任不管就会无限膨胀，尤其在<strong>切换新一代模型后</strong>，许多面向旧模型的补丁规则会变成噪声。</li>
+                  <li>定期运行审计命令排查冗余、失效路径与互相矛盾的条款，参考命令：<code>/doctor prompt-audit agents.md</code>（或针对 <code>CLAUDE.md</code> 执行 <code>/doctor</code> 与 <code>/doctor prompt-audit</code>）。</li>
+                </ul>
+              </li>
+            </ul>
+
+            <h3 id="sec-2-4" class="sub-heading">2.4 规则分层：非确定性软指导 vs. 确定性硬门禁</h3>
+            <p>这是工程化落地中最容易踩坑的边界（来源：最佳实践篇 / 更大任务篇）：</p>
+
+            <div id="table-2" class="table-wrap">
+              <table class="data-table">
+                <caption>非确定性指令与确定性规则对比</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">类型</th>
+                    <th scope="col">载体</th>
+                    <th scope="col">生效机制</th>
+                    <th scope="col">适用场景</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">非确定性指令（软指导）</th>
+                    <td>Prompt、<code>AGENTS.md</code> / <code>CLAUDE.md</code>、自动触发的 Skill、Auto Mode 分类器</td>
+                    <td>由模型阅读并结合上下文自行裁量，<strong>不保证 100% 遵守</strong></td>
+                    <td>编码偏好、架构建议、存在合理例外的常规约定</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">确定性规则（硬门禁）</th>
+                    <td>Hooks（<code>PreToolUse</code> / <code>PostToolUse</code> / <code>Stop</code>）、<code>deny</code> 权限规则、沙箱、CI、Git 分支保护</td>
+                    <td>由运行时框架或外部系统强制拦截，<strong>模型无法绕过</strong></td>
+                    <td>禁读 <code>.env</code>/密钥、禁止修改 <code>migrations/</code> 或自动生成代码、强制跑格式化/类型检查/测试、保护主干分支</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <ul>
+              <li><strong>判断法则</strong>：如果你在 <code>AGENTS.md</code> 里反复加重语气（甚至写 <code>IMPORTANT</code>）但 Agent 仍偶尔忽略，说明它属于“零例外红线”，应立刻迁移为 <strong>Hook / <code>deny</code> 规则</strong>；反之，把纯粹的个人偏好写成 Hook 只会制造误伤。</li>
+              <li><strong>自动模式（Auto Mode）安全补充</strong>：用自然语言在用户级配置（如 <code>~/.claude/settings.json</code> 的 <code>autoMode.soft_deny</code> / <code>allow</code>，务必保留 <code>"$defaults"</code>）声明可放行与禁碰的操作；对于绝不允许编辑的目录，必须同时配仓库级 <code>permissions.deny</code> 规则或 <code>PreToolUse</code> Hook，并注意云端会话/Project 线程不继承本机 <code>~/.claude/settings.json</code>，关键约束必须落到 CI 与分支保护中。</li>
+            </ul>
+
+            <figure id="fig-04-rule-layering" class="article-figure">
+              <div class="diagram-card">
+                <svg viewBox="0 0 700 306" role="img" aria-label="规则分层决策流：先判断规范是否属于零例外红线，允许例外的放入 AGENTS.md 或 Skill 作为非确定性软指导，零例外红线则落入 Hooks、permissions.deny、沙箱与 CI 作为确定性硬门禁；若软指导反复强调仍被忽略，应立刻升格为硬门禁。">
+                  <defs>
+                    <marker id="rl-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--ink-quiet)"/>
+                    </marker>
+                    <marker id="rl-arrow-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--accent)"/>
+                    </marker>
+                    <marker id="rl-arrow-ok" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--ok)"/>
+                    </marker>
+                  </defs>
+
+                  <!-- 左侧入口 -->
+                  <rect x="16" y="116" width="136" height="72" rx="8" fill="var(--surface-muted)" stroke="var(--line-strong)" stroke-width="1.5"/>
+                  <text x="84" y="144" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13" font-weight="700">团队规范 / 纠错</text>
+                  <text x="84" y="164" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11">代码里读不出的约束</text>
+                  <text x="84" y="180" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11">或重复踩过的坑</text>
+
+                  <line x1="152" y1="152" x2="188" y2="152" stroke="var(--ink-quiet)" stroke-width="1.5" marker-end="url(#rl-arrow)"/>
+
+                  <!-- 中间判断节点 -->
+                  <rect x="190" y="110" width="160" height="84" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+                  <text x="270" y="138" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">是否「零例外红线」？</text>
+                  <text x="270" y="159" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="11.5">密钥 / 禁改目录 / 必过检查</text>
+                  <text x="270" y="177" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="11.5">主干保护 / 不可逆副作用</text>
+
+                  <!-- 上分支：软指导 -->
+                  <path d="M270 110 L270 68 L412 68" fill="none" stroke="var(--ink-quiet)" stroke-width="1.5" marker-end="url(#rl-arrow)"/>
+                  <text x="342" y="59" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11.5" font-weight="600">否 · 允许合理例外</text>
+
+                  <rect x="414" y="20" width="270" height="106" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"/>
+                  <text x="430" y="44" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">非确定性指令 · 软指导</text>
+                  <text x="430" y="66" fill="var(--ink-secondary)" font-family="var(--font-mono)" font-size="11.5">AGENTS.md (≤200行) · .claude/rules</text>
+                  <text x="430" y="85" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12">项目专用 Skill · Auto Mode 分类器</text>
+                  <text x="430" y="109" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11">模型结合上下文裁量 · 定期 /doctor 审计瘦身</text>
+
+                  <!-- 下分支：硬门禁 -->
+                  <path d="M270 194 L270 236 L412 236" fill="none" stroke="var(--ok)" stroke-width="1.6" marker-end="url(#rl-arrow-ok)"/>
+                  <text x="342" y="227" text-anchor="middle" fill="var(--ok)" font-family="var(--font-sans)" font-size="11.5" font-weight="600">是 · 绝不可绕过</text>
+
+                  <rect x="408" y="180" width="276" height="110" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.5"/>
+                  <text x="424" y="204" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">确定性规则 · 硬门禁</text>
+                  <text x="424" y="226" fill="var(--ink-secondary)" font-family="var(--font-mono)" font-size="10.5">PreToolUse / PostToolUse / Stop Hook</text>
+                  <text x="424" y="245" fill="var(--ink-secondary)" font-family="var(--font-mono)" font-size="10.5">permissions.deny · 沙箱 · CI · 分支保护</text>
+                  <text x="424" y="271" fill="var(--ok)" font-family="var(--font-sans)" font-size="11.5" font-weight="600">由运行时与外部系统强制拦截 · 模型无法绕过</text>
+
+                  <!-- 升格箭头 -->
+                  <line x1="549" y1="126" x2="549" y2="178" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#rl-arrow-accent)"/>
+                  <rect x="434" y="140" width="230" height="24" rx="12" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.1"/>
+                  <text x="549" y="156" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="11" font-weight="600">写 IMPORTANT 仍被忽略 → 立刻升格</text>
+                </svg>
+              </div>
+              <figcaption><span class="fig-tag">FIG 04</span>规则分层决策路径：把“软偏好”留给简洁的文档与 Skill，把“零例外红线”下沉到 Hooks、权限拒绝规则与 CI 门禁</figcaption>
+            </figure>
+          </section>
+
+          <!-- ==================== 第三章 ==================== -->
+          <section id="sec-3" class="article-section">
+            <h2 class="section-heading">
+              <span class="section-num-badge">03</span>
+              <span>多代理编排与协作隔离</span>
+            </h2>
+
+            <h3 id="sec-3-1" class="sub-heading">3.1 用 Skill + 子代理复刻 Claude Code Projects 的编排层逻辑</h3>
+            <ul>
+              <li><strong>核心模式：单入口协调者 + 多隔离工作线程</strong>（来源：Boris 篇 / 构建应用篇 / 更大任务篇）
+                <ul>
+                  <li>过去开一堆终端标签页在多个 checkout 之间来回切换，会把人类注意力切得七零八落。Claude Code 的 <code>Projects</code> 本质上是<strong>“1 个长期在线的协调者（Coordinator / Orchestrator）+ 多个独立线程”</strong>：人只和编排者对话，可以一次性丢进多个 bug 反馈和新诉求，由编排者拆解派发给不同子代理（各自跑在独立 worktree 或云端副本中）、汇总汇报、把同一批文件的后续修改路由回同一个上下文，并在约定边界内才冒泡打断人。</li>
+                  <li><strong>终端/通用框架复刻方案</strong>：不依赖 Claude 桌面端 Projects，也可通过 <strong>编排 Skill + 后台子代理 + 独立 Git Worktree</strong> 复刻这套编排层逻辑：由主会话担任编排者，明确约定“可逆决策自行拍板并事后告知；涉及数据格式变更、破坏性操作或合并分支前先请示并附推荐方案；改动相同文件的任务留在同一子代理/线程内避免冲突”。</li>
+                  <li><strong>可用开源/社区工具参考</strong>：
+                    <ul>
+                      <li><a href="https://github.com/DevriesL/huddle" target="_blank" rel="noopener noreferrer">https://github.com/DevriesL/huddle</a></li>
+                      <li><a href="https://herdr.dev/" target="_blank" rel="noopener noreferrer">https://herdr.dev/</a></li>
+                    </ul>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+
+            <figure id="fig-05-orchestrator" class="article-figure">
+              <div class="diagram-card">
+                <svg viewBox="0 0 700 288" role="img" aria-label="多代理编排模式对比：左侧展示过去人肉在多个终端标签页间来回切换导致注意力割裂；右侧展示单入口协调者加多个独立 Worktree 子代理的编排层架构。">
+                  <defs>
+                    <marker id="orch-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--ink-quiet)"/>
+                    </marker>
+                    <marker id="orch-arrow-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--accent)"/>
+                    </marker>
+                    <marker id="orch-arrow-ok" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--ok)"/>
+                    </marker>
+                  </defs>
+
+                  <!-- 左侧：过去 -->
+                  <text x="162" y="24" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-mono)" font-size="11.5" font-weight="600">PAST · 人肉盯多终端</text>
+
+                  <rect x="104" y="42" width="116" height="40" rx="8" fill="var(--surface-muted)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="162" y="67" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13" font-weight="700">开发者（你）</text>
+
+                  <line x1="130" y1="82" x2="62" y2="160" stroke="var(--ink-quiet)" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#orch-arrow)"/>
+                  <line x1="162" y1="82" x2="162" y2="160" stroke="var(--ink-quiet)" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#orch-arrow)"/>
+                  <line x1="194" y1="82" x2="262" y2="160" stroke="var(--ink-quiet)" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#orch-arrow)"/>
+
+                  <rect x="18" y="162" width="88" height="48" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="62" y="183" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12" font-weight="600">会话 1</text>
+                  <text x="62" y="200" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="10.5">终端标签页</text>
+
+                  <rect x="118" y="162" width="88" height="48" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="162" y="183" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12" font-weight="600">会话 2</text>
+                  <text x="162" y="200" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="10.5">终端标签页</text>
+
+                  <rect x="218" y="162" width="88" height="48" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="262" y="183" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12" font-weight="600">会话 3</text>
+                  <text x="262" y="200" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="10.5">终端标签页</text>
+
+                  <text x="162" y="246" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11.5">注意力被切得零碎，手动防文件冲突</text>
+
+                  <!-- 中间分割线 -->
+                  <line x1="330" y1="20" x2="330" y2="268" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="4 4"/>
+
+                  <!-- 右侧：现在 -->
+                  <text x="518" y="24" text-anchor="middle" fill="var(--accent)" font-family="var(--font-mono)" font-size="11.5" font-weight="700">NOW · 单入口协调者 + 隔离工作线程</text>
+
+                  <rect x="460" y="42" width="116" height="40" rx="8" fill="var(--surface-muted)" stroke="var(--line-strong)" stroke-width="1.5"/>
+                  <text x="518" y="67" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13" font-weight="700">开发者（你）</text>
+
+                  <line x1="488" y1="82" x2="488" y2="122" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#orch-arrow-accent)"/>
+                  <text x="480" y="106" text-anchor="end" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="11">交代大块任务</text>
+
+                  <line x1="548" y1="124" x2="548" y2="84" stroke="var(--ink-quiet)" stroke-width="1.5" marker-end="url(#orch-arrow)"/>
+                  <text x="556" y="106" text-anchor="start" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11">越界决策才请示</text>
+
+                  <rect x="366" y="124" width="304" height="46" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+                  <text x="518" y="144" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13" font-weight="700">协调者（Projects / 编排 Skill）</text>
+                  <text x="518" y="161" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="11">拆解派发 · 同文件路由回原上下文 · 汇总汇报</text>
+
+                  <!-- 扇出连线 -->
+                  <path d="M518 170 L518 186 M404 186 L632 186 M404 186 L404 202 M518 186 L518 202 M632 186 L632 202" fill="none" stroke="var(--ok)" stroke-width="1.5"/>
+                  <line x1="404" y1="196" x2="404" y2="202" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#orch-arrow-ok)"/>
+                  <line x1="518" y1="196" x2="518" y2="202" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#orch-arrow-ok)"/>
+                  <line x1="632" y1="196" x2="632" y2="202" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#orch-arrow-ok)"/>
+
+                  <rect x="354" y="204" width="100" height="46" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.4"/>
+                  <text x="404" y="224" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="12" font-weight="700">子代理 A</text>
+                  <text x="404" y="241" text-anchor="middle" fill="var(--ok)" font-family="var(--font-mono)" font-size="10.5">worktree-a</text>
+
+                  <rect x="468" y="204" width="100" height="46" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.4"/>
+                  <text x="518" y="224" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="12" font-weight="700">子代理 B</text>
+                  <text x="518" y="241" text-anchor="middle" fill="var(--ok)" font-family="var(--font-mono)" font-size="10.5">worktree-b</text>
+
+                  <rect x="582" y="204" width="100" height="46" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.4"/>
+                  <text x="632" y="224" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="12" font-weight="700">子代理 C</text>
+                  <text x="632" y="241" text-anchor="middle" fill="var(--ok)" font-family="var(--font-mono)" font-size="10.5">cloud / wt-c</text>
+
+                  <text x="518" y="274" text-anchor="middle" fill="var(--ok)" font-family="var(--font-sans)" font-size="11.5" font-weight="600">只对接 1 个主入口，高并发稳定推进多条线程</text>
+                </svg>
+              </div>
+              <figcaption><span class="fig-tag">FIG 05</span>参考《Boris 篇》重绘：从人肉切换多个终端标签页，升级为“单入口协调者 + 多隔离工作线程”编排架构</figcaption>
+            </figure>
+
+            <h3 id="sec-3-2" class="sub-heading">3.2 设计、开发、验证三阶段上下文隔离（及粒度权衡）</h3>
+            <ul>
+              <li><strong>三阶段上下文隔离主张</strong>
+                <ul>
+                  <li>在完整需求研发中，将<strong>设计、开发、验证</strong>拆分为上下文隔离的子代理（或独立会话）执行：设计阶段产出的明确规格/决策作为开发阶段的干净输入，开发完成后的改动交给全新上下文的验证代理核查，避免前序探索噪声和自我辩护偏差污染下一阶段。</li>
+                </ul>
+              </li>
+              <li><strong>原文补充：上下文分配的粒度与成本边界</strong>（来源：构建应用篇 / 最佳实践篇）
+                <ul>
+                  <li><strong>不要为了“隔离”或“保护主窗口”盲目拆子代理</strong>：现代模型已具备 100 万 Token 窗口与自动压缩；把同一个活丢给子代理并不会让模型本身变聪明，反而增加额外 Token 成本和重新搜集上下文的延迟。</li>
+                  <li><strong>按任务性质决定给多少上下文</strong>：
+                    <ul>
+                      <li><strong>审查 / 验证 / 证伪</strong>：给<strong>零开发上下文</strong>（全新子代理，可进一步限制为只读工具 <code>Read, Grep, Glob</code>），因为“没看过你是怎么写出来的”正是独立视角的核心价值。</li>
+                      <li><strong>大范围并行排查</strong>：按模块/区域<strong>切片隔离</strong>，用工作流脚本扇出多个子代理，保证每个角落获得同等关注度，且仅向主会话返回精炼摘要。</li>
+                      <li><strong>支线探索</strong>：直接给<strong>完整上下文</strong>（如 <code>/subtask</code> 或 <code>/fork</code>），省去重复交接损耗。</li>
+                      <li><strong>设计 → 开发交接</strong>：规格清晰、需避免头脑风暴噪声时，开干净会话对照规格文档/HTML 实施效果最好；但若任务本身高度探索、需要边试边改，避免把设计与实现生硬隔成“回不去的瀑布”（呼应 1.2 节）。</li>
+                    </ul>
+                  </li>
+                </ul>
+              </li>
+            </ul>
+
+            <figure id="fig-06-subagent-context" class="article-figure">
+              <div class="diagram-card">
+                <svg viewBox="0 0 700 264" role="img" aria-label="按任务性质分配子代理上下文的三种模式：支线探索给完整上下文继承进度，审查与证伪给零开发上下文隔离先入为主，大范围排查按区域切片扇出并行并只回传精炼摘要。">
+                  <defs>
+                    <marker id="ctx-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--ink-quiet)"/>
+                    </marker>
+                  </defs>
+
+                  <!-- 卡片 1：支线探索 -->
+                  <rect x="16" y="16" width="212" height="232" rx="10" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="122" y="42" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">支线探索 · 给完整上下文</text>
+                  <rect x="64" y="52" width="116" height="22" rx="11" fill="var(--surface-muted)"/>
+                  <text x="122" y="67" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-mono)" font-size="11">/subtask · /fork</text>
+
+                  <!-- 卡片 1 示意图 -->
+                  <rect x="34" y="88" width="176" height="92" rx="8" fill="var(--ground)" stroke="var(--line)" stroke-width="1"/>
+                  <text x="46" y="104" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="10">主对话</text>
+                  <rect x="46" y="112" width="52" height="7" rx="3.5" fill="var(--ink-secondary)"/>
+                  <rect x="46" y="125" width="44" height="7" rx="3.5" fill="var(--ink-secondary)"/>
+                  <rect x="46" y="138" width="56" height="7" rx="3.5" fill="var(--ink-secondary)"/>
+                  <rect x="46" y="151" width="38" height="7" rx="3.5" fill="var(--ink-secondary)"/>
+                  <line x1="106" y1="134" x2="128" y2="134" stroke="var(--ink-quiet)" stroke-width="1.5" marker-end="url(#ctx-arrow)"/>
+                  <rect x="132" y="102" width="66" height="66" rx="6" fill="var(--surface)" stroke="var(--ink-secondary)" stroke-width="1.3"/>
+                  <rect x="140" y="113" width="48" height="6" rx="3" fill="var(--ink-secondary)"/>
+                  <rect x="140" y="125" width="40" height="6" rx="3" fill="var(--ink-secondary)"/>
+                  <rect x="140" y="137" width="50" height="6" rx="3" fill="var(--ink-secondary)"/>
+                  <rect x="140" y="149" width="34" height="6" rx="3" fill="var(--ink-secondary)"/>
+
+                  <text x="122" y="206" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="11.5">直接继承当前决策与进度</text>
+                  <text x="122" y="226" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11">省去重复交接与搜集成本</text>
+
+                  <!-- 卡片 2：审查/证伪（强调） -->
+                  <rect x="244" y="16" width="212" height="232" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.6"/>
+                  <text x="350" y="42" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">审查 / 证伪 · 零开发上下文</text>
+                  <rect x="288" y="52" width="124" height="22" rx="11" fill="var(--accent-soft)"/>
+                  <text x="350" y="67" text-anchor="middle" fill="var(--accent)" font-family="var(--font-mono)" font-size="11">全新只读子代理</text>
+
+                  <!-- 卡片 2 示意图 -->
+                  <rect x="262" y="88" width="176" height="92" rx="8" fill="var(--ground)" stroke="var(--line)" stroke-width="1"/>
+                  <text x="274" y="104" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="10">开发过程</text>
+                  <rect x="274" y="112" width="48" height="7" rx="3.5" fill="var(--line-strong)"/>
+                  <rect x="274" y="125" width="40" height="7" rx="3.5" fill="var(--line-strong)"/>
+                  <rect x="274" y="138" width="50" height="7" rx="3.5" fill="var(--line-strong)"/>
+                  <rect x="274" y="151" width="36" height="7" rx="3.5" fill="var(--line-strong)"/>
+                  <line x1="332" y1="96" x2="332" y2="172" stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 3"/>
+                  <rect x="342" y="104" width="88" height="62" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/>
+                  <text x="386" y="129" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="11.5" font-weight="700">独立审查</text>
+                  <text x="386" y="147" text-anchor="middle" fill="var(--accent)" font-family="var(--font-mono)" font-size="8.8">Read/Grep/Glob</text>
+
+                  <text x="350" y="206" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="11.5">没看过写法，彻底隔离偏见</text>
+                  <text x="350" y="226" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="11" font-weight="600">实跑证伪 · 只报可复现问题</text>
+
+                  <!-- 卡片 3：大范围切片 -->
+                  <rect x="472" y="16" width="212" height="232" rx="10" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="578" y="42" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">大范围排查 · 按区域切片</text>
+                  <rect x="520" y="52" width="116" height="22" rx="11" fill="var(--ok-soft)"/>
+                  <text x="578" y="67" text-anchor="middle" fill="var(--ok)" font-family="var(--font-mono)" font-size="11">工作流扇出并行</text>
+
+                  <!-- 卡片 3 示意图：3x2 切片矩阵 -->
+                  <rect x="490" y="88" width="176" height="92" rx="8" fill="var(--ground)" stroke="var(--line)" stroke-width="1"/>
+                  <g fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.2">
+                    <rect x="502" y="100" width="46" height="28" rx="5"/>
+                    <rect x="555" y="100" width="46" height="28" rx="5"/>
+                    <rect x="608" y="100" width="46" height="28" rx="5"/>
+                    <rect x="502" y="138" width="46" height="28" rx="5"/>
+                    <rect x="555" y="138" width="46" height="28" rx="5"/>
+                    <rect x="608" y="138" width="46" height="28" rx="5"/>
+                  </g>
+                  <g fill="var(--ok)" font-family="var(--font-mono)" font-size="10" font-weight="600" text-anchor="middle">
+                    <text x="525" y="118">区 01</text><text x="578" y="118">区 02</text><text x="631" y="118">区 03</text>
+                    <text x="525" y="156">区 04</text><text x="578" y="156">区 05</text><text x="631" y="156">区 06</text>
+                  </g>
+
+                  <text x="578" y="206" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="11.5">每块区域获得同等关注度</text>
+                  <text x="578" y="226" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11">仅向主会话返回精炼摘要</text>
+                </svg>
+              </div>
+              <figcaption><span class="fig-tag">FIG 06</span>参考《构建应用篇》重绘：按任务性质精准决定子代理的上下文粒度，不盲目拆分、也不让偏见跨阶段污染</figcaption>
+            </figure>
+
+            <h3 id="sec-3-3" class="sub-heading">3.3 对抗式测试与证伪：只输出可复现问题</h3>
+            <p>让同一个 Agent 检查自己刚写的分析或代码，本质上是在验证它自己的先入为主。正确做法是引入<strong>全新的独立子代理进行对抗与证伪</strong>（来源：构建应用篇 / 更大任务篇 / 代码审查篇）：</p>
+            <ul>
+              <li><strong>双阶段“发现 → 证伪”模式</strong>：第一批代理（或压测工作流）负责地毯式找问题；<strong>把每一条发现都交给一个全新的、上下文隔离的代理去实际运行代码并尝试证伪它，最终只输出能够被真实复现的问题（并附复现命令/证据）</strong>。</li>
+              <li><strong>过滤噪声的价值</strong>：在 PR 审查中，Claude Code 团队同样采用“多代理找缺陷 + 独立验证者投票过滤 + 屏蔽纯风格 nit”的机制。噪声对 AI 作者的代价极高——人类几秒就能忽略的吹毛求疵，Agent 会老实去改并触发新一轮无效循环。</li>
+            </ul>
+
+            <div id="card-prompt-3" class="prompt-card">
+              <div class="snippet-bar">
+                <span class="snippet-title">可复用 Prompt 参考 · 压测 + 全新代理证伪</span>
+                <div class="snippet-actions">
+                  <button class="copy-btn" type="button" data-copy-target="prompt-3">复制</button>
+                </div>
+              </div>
+              <p id="prompt-3" class="prompt-text">对目标模块执行压力测试与异常边界探索。把每条发现都交给一个全新的代理去实际运行并尝试证伪。最终只输出能够被复现的问题，并附上你运行的复现命令与实际输出。</p>
+            </div>
+
+            <h3 id="sec-3-4" class="sub-heading">3.4 本地并行开发：Git 分支与 Worktree 规范</h3>
+            <p>多个开发 Agent 在同一仓库并行工作时，必须通过独立 worktree 隔离工作区，防止文件互踩。本流程的分支与合并规范如下：</p>
+
+            <figure id="fig-worktree-flow" class="article-figure">
+              <div class="diagram-card">
+                <svg viewBox="0 0 700 344" role="img" aria-label="本地并行开发 Git 分支与 Worktree 规范流程图：从最新 master 检出 feature 需求分支，各开发 Agent 在本地独立 worktree 中并行开发且禁止推送远端，完成后合并回需求分支并推送测试，最终 Squash 为单条提交合入 master 并执行主干回归测试；若发现问题则基于最新 master 检出修复分支并在修复后再次 Squash 合入回归。">
+                  <defs>
+                    <marker id="wt-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--ink-quiet)"/>
+                    </marker>
+                    <marker id="wt-arrow-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--accent)"/>
+                    </marker>
+                    <marker id="wt-arrow-ok" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--ok)"/>
+                    </marker>
+                  </defs>
+
+                  <!-- 第一行：主干 -> 需求分支 -> Squash 合并 -->
+                  <g>
+                    <rect x="16" y="24" width="152" height="52" rx="8" fill="var(--surface-muted)" stroke="var(--line-strong)" stroke-width="1.5"/>
+                    <text x="92" y="46" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="13" font-weight="700">master</text>
+                    <text x="92" y="64" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11.5">最新主干基线</text>
+
+                    <line x1="168" y1="50" x2="244" y2="50" stroke="var(--ink-quiet)" stroke-width="1.5" marker-end="url(#wt-arrow)"/>
+                    <text x="206" y="40" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11">检出需求分支</text>
+
+                    <rect x="246" y="24" width="176" height="52" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+                    <text x="334" y="46" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="13" font-weight="700">feature/&lt;req&gt;</text>
+                    <text x="334" y="64" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="11.5">需求集成分支</text>
+
+                    <line x1="422" y1="50" x2="506" y2="50" stroke="var(--ink-quiet)" stroke-width="1.5" marker-end="url(#wt-arrow)"/>
+                    <text x="464" y="40" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11">推送 &amp; 完整测试</text>
+
+                    <rect x="508" y="24" width="168" height="52" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"/>
+                    <text x="592" y="46" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13" font-weight="700">Squash 合并</text>
+                    <text x="592" y="64" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11.5">压缩为 1 条提交</text>
+                  </g>
+
+                  <!-- 中间层：本地独立 Worktree 隔离区 -->
+                  <g>
+                    <line x1="286" y1="76" x2="286" y2="114" stroke="var(--ink-quiet)" stroke-width="1.5" marker-end="url(#wt-arrow)"/>
+                    <text x="278" y="99" text-anchor="end" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11">本地创建隔离区</text>
+
+                    <line x1="382" y1="116" x2="382" y2="78" stroke="var(--ink-quiet)" stroke-width="1.5" marker-end="url(#wt-arrow)"/>
+                    <text x="390" y="99" text-anchor="start" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11">开发完合并回需求分支</text>
+
+                    <rect x="164" y="116" width="340" height="100" rx="10" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="5 4"/>
+                    <text x="334" y="136" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="11.5" font-weight="600">本地独立 Worktree · 严禁直接 push 到远程仓库</text>
+
+                    <rect x="182" y="150" width="142" height="48" rx="7" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                    <text x="253" y="171" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="12" font-weight="600">dev worktree A</text>
+                    <text x="253" y="188" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11">独立端口 / 独立 DB</text>
+
+                    <rect x="344" y="150" width="142" height="48" rx="7" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                    <text x="415" y="171" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="12" font-weight="600">dev worktree B</text>
+                    <text x="415" y="188" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11">独立端口 / 独立 DB</text>
+                  </g>
+
+                  <!-- 右侧垂直合入主干 + 底部回归与热修回路 -->
+                  <g>
+                    <line x1="592" y1="76" x2="592" y2="262" stroke="var(--ok)" stroke-width="1.6" marker-end="url(#wt-arrow-ok)"/>
+                    <text x="582" y="174" text-anchor="end" fill="var(--ok)" font-family="var(--font-sans)" font-size="11.5" font-weight="600">合入主干</text>
+
+                    <rect x="500" y="264" width="184" height="52" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.5"/>
+                    <text x="592" y="286" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="13" font-weight="700">master</text>
+                    <text x="592" y="304" text-anchor="middle" fill="var(--ok)" font-family="var(--font-sans)" font-size="11.5" font-weight="600">执行主干回归测试</text>
+
+                    <!-- 热修分支 -->
+                    <rect x="52" y="264" width="204" height="52" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+                    <text x="154" y="286" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="12.5" font-weight="700">hotfix/&lt;fix&gt;</text>
+                    <text x="154" y="304" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11.5">基于最新 master 检出修复</text>
+
+                    <!-- 发现问题（右向左） -->
+                    <line x1="500" y1="278" x2="258" y2="278" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#wt-arrow-accent)"/>
+                    <text x="379" y="269" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="11">回归发现问题 · 检出修复分支</text>
+
+                    <!-- 修复完合并（左向右） -->
+                    <line x1="256" y1="302" x2="498" y2="302" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#wt-arrow-ok)"/>
+                    <text x="379" y="322" text-anchor="middle" fill="var(--ok)" font-family="var(--font-sans)" font-size="11">Squash 为 1 条提交 · 再次主干回归</text>
+                  </g>
+                </svg>
+              </div>
+              <figcaption><span class="fig-tag">FIG 07</span>本地多 Agent 并行开发的 Git 分支、Worktree 隔离、Squash 单提交合入与主干回归热修流程</figcaption>
+            </figure>
+
+            <ol>
+              <li><strong>需求起步</strong>：每次做一个新需求，都先从 <code>master</code> 检出最新的分支代码作为需求分支。</li>
+              <li><strong>Agent 隔离开发</strong>：需求内每个负责开发的 Agent，都基于需求分支在本地新开独立的开发 worktree；开发完成后合并回需求分支并由需求分支推送到远程仓库——<strong>开发 worktree 分支严禁直接推送远程仓库</strong>。</li>
+              <li><strong>单提交合入主干 + 主干回归</strong>：整个需求开发与测试完成后，将需求分支的所有提交记录<strong>压缩合并（squash）为一条提交</strong>合入 <code>master</code> 分支，保持主干提交历史简洁；合入后必须在 <code>master</code> 上<strong>重新执行一次回归测试</strong>，确认合并后的功能无误。</li>
+              <li><strong>合并后异常热修</strong>：如果合入 <code>master</code> 后的代码出现问题，基于最新的 <code>master</code> 分支检出修复分支；完成修复后同样将提交记录压缩合并为一条合入主干，并<strong>再次执行回归测试</strong>。</li>
+            </ol>
+
+            <div class="note-box">
+              <strong>Worktree 实操辅助技巧</strong>（来源：构建应用篇 / 最佳实践篇）：
+              <ul style="margin-bottom: 0; margin-top: 8px;">
+                <li><strong>自动携带被忽略的本地配置</strong>：在仓库根目录维护 <code>.worktreeinclude</code>（语法同 <code>.gitignore</code>），仅列入 <code>.env</code>、<code>.env.local</code> 等必要小文件（切忌放 <code>node_modules</code>），让新 worktree 创建时自动拷贝。</li>
+                <li><strong>端口与数据库隔离</strong>：为每个 worktree 分配独立端口与独立数据库实例，避免一个 Agent 误验证了另一个 Agent 启动的服务。</li>
+                <li><strong>基线与清理</strong>：若希望新 worktree 基于本地尚未推送的提交创建，可将 <code>worktree.baseRef</code> 设为 <code>"head"</code>；脚本方式创建的 worktree 退出后需注意及时清理（<code>git worktree remove</code>）。</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- ==================== 第四章 ==================== -->
+          <section id="sec-4" class="article-section">
+            <h2 class="section-heading">
+              <span class="section-num-badge">04</span>
+              <span>长任务记忆与止损机制</span>
+            </h2>
+
+            <h3 id="sec-4-1" class="sub-heading">4.1 长任务状态与决策持久化：<code>implementation-notes.md</code> 与 <code>NOTES.md</code></h3>
+            <p>即使没有对话记录，一个全新会话光靠代码文件通常也能快速上手；<strong>唯一无法从代码反推的，是“当初为什么这么决定”以及“哪些路已经试过走不通”</strong>（来源：更大任务篇 / 构建应用篇）。</p>
+            <p>根据侧重点不同，在长任务中通过磁盘 Markdown 文件持久化状态与决策（实际落地时可按需选用其一，或合二为一）：</p>
+
+            <div id="table-3" class="table-wrap">
+              <table class="data-table">
+                <caption>implementation-notes.md 与 NOTES.md 分工对比</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">文件</th>
+                    <th scope="col">侧重场景</th>
+                    <th scope="col">记录内容</th>
+                    <th scope="col">触发读取时机</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row"><code>implementation-notes.md</code></th>
+                    <td><strong>执行期偏离汇报</strong>（面向回来验收的人类）</td>
+                    <td>有些问题只有在动工后才会浮现：当执行中不得不偏离事先约定的方案时，选择<strong>更稳妥的做法</strong>，写下<strong>做了什么以及原因</strong>，然后继续推进</td>
+                    <td>人类回来查看进度或准备审查代码时，<strong>先读此文件</strong></td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code>NOTES.md</code></th>
+                    <td><strong>跨压缩/跨天续跑记忆</strong>（面向 Agent 自己）</td>
+                    <td>维护任务目标、已做出的关键决定及原因、哪些尝试没走通、以及下一步计划（配合 <code>AGENTS.md</code> 强制提醒）</td>
+                    <td><strong>每次上下文自动压缩后、迁移云端或隔天续跑时，先读此文件</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div id="card-prompt-4a" class="prompt-card">
+              <div class="snippet-bar">
+                <span class="snippet-title">可复用指令片段 · 执行期偏离记录（写入提示词或 AGENTS.md）</span>
+                <div class="snippet-actions">
+                  <button class="copy-btn" type="button" data-copy-target="prompt-4a">复制</button>
+                </div>
+              </div>
+              <p id="prompt-4a" class="prompt-text">在执行过程中随时维护一份 implementation-notes.md。如果不得不偏离我们之前约定的方案，请选择更稳妥的做法，写下你做了什么以及原因，然后继续推进。当你回来查看进度时，先读这个文件。</p>
+            </div>
+
+            <div id="card-prompt-4b" class="prompt-card">
+              <div class="snippet-bar">
+                <span class="snippet-title">可复用指令片段 · 长任务跨压缩记忆（写入提示词或 AGENTS.md）</span>
+                <div class="snippet-actions">
+                  <button class="copy-btn" type="button" data-copy-target="prompt-4b">复制</button>
+                </div>
+              </div>
+              <p id="prompt-4b" class="prompt-text">在长任务中，请维护一份 NOTES.md，记录目标、我们做出的决定及原因、哪些尝试没走通，以及下一步计划。每次上下文压缩后先去读它。</p>
+            </div>
+
+            <h3 id="sec-4-2" class="sub-heading">4.2 上下文管理与果断止损</h3>
+            <ul>
+              <li><strong>放心让模型自动压缩，必要时定向压缩</strong>（来源：构建应用篇 / 最佳实践篇）：现代 1M 上下文模型默认在约 400k Token 自动压缩，日常无需焦虑；如需保留特定焦点可手动 <code>/compact 保留某决策，下一步做某事</code>。插问旁支问题用 <code>/btw</code> 避免污染主对话；不同任务之间用 <code>/clear</code> 清空，省去为无关历史反复付费。</li>
+              <li><strong>开局盯紧、及时回退</strong>（来源：最佳实践篇）：方向跑偏立刻中止并 <code>/rewind</code> 回滚对话/代码（注意 Checkpoints 仅追踪文件工具修改，不覆盖 Bash 命令改动，不能替代 Git）。同一问题在对话里<strong>连续纠正两次仍不对</strong>，不要继续争辩纠缠第三次——清空重开、写一条吸收教训的新提示词几乎总是更好。</li>
+              <li><strong>弯路走太远：留坑重开</strong>（来源：构建应用篇）：如果某次弯路走得太远、回退已救不回来，直接放弃该次构建，<strong>至少让 Agent 把这次踩坑学到的经验记录下来</strong>，然后带着一份更好的开场白重开一个全新会话。</li>
+            </ul>
+
+            <figure id="fig-08-memory-stoploss" class="article-figure">
+              <div class="diagram-card">
+                <svg viewBox="0 0 700 286" role="img" aria-label="长任务双文件记忆与止损重开机制：执行中持续维护 NOTES.md 支撑跨压缩和隔天续跑，维护 implementation-notes.md 在人类回来审查前汇报方案偏离；遇方向跑偏、连续两次纠错无效或弯路过远时果断止损并留坑重开。">
+                  <defs>
+                    <marker id="mem-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--ink-quiet)"/>
+                    </marker>
+                    <marker id="mem-arrow-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--accent)"/>
+                    </marker>
+                    <marker id="mem-arrow-ok" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--ok)"/>
+                    </marker>
+                  </defs>
+
+                  <!-- 顶部执行主链路 -->
+                  <rect x="16" y="24" width="118" height="48" rx="8" fill="var(--surface-muted)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="75" y="45" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13" font-weight="700">长任务推进</text>
+                  <text x="75" y="62" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="10.5">探索 / 决策 / 试错</text>
+
+                  <line x1="134" y1="48" x2="174" y2="48" stroke="var(--ink-quiet)" stroke-width="1.5" marker-end="url(#mem-arrow)"/>
+
+                  <rect x="176" y="24" width="174" height="48" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+                  <text x="263" y="45" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="12.5" font-weight="700">自动压缩 / 跨天续跑</text>
+                  <text x="263" y="62" text-anchor="middle" fill="var(--accent)" font-family="var(--font-mono)" font-size="10.5">~400k 压缩 · /compact</text>
+
+                  <line x1="350" y1="48" x2="394" y2="48" stroke="var(--ink-quiet)" stroke-width="1.5" marker-end="url(#mem-arrow)"/>
+
+                  <rect x="396" y="24" width="136" height="48" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="464" y="45" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="12.5" font-weight="700">动工遇现实约束</text>
+                  <text x="464" y="62" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="10.5">选更稳妥方案继续</text>
+
+                  <line x1="532" y1="48" x2="570" y2="48" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#mem-arrow-ok)"/>
+
+                  <rect x="572" y="24" width="112" height="48" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.5"/>
+                  <text x="628" y="45" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13" font-weight="700">人类回来验收</text>
+                  <text x="628" y="62" text-anchor="middle" fill="var(--ok)" font-family="var(--font-sans)" font-size="10.5">先读偏离汇报</text>
+
+                  <!-- 中间：磁盘双文件持久化 -->
+                  <line x1="234" y1="72" x2="234" y2="116" stroke="var(--accent)" stroke-width="1.4" marker-end="url(#mem-arrow-accent)"/>
+                  <text x="226" y="99" text-anchor="end" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="10.5">随时写入</text>
+                  <line x1="292" y1="118" x2="292" y2="74" stroke="var(--accent)" stroke-width="1.4" marker-end="url(#mem-arrow-accent)"/>
+                  <text x="300" y="99" text-anchor="start" fill="var(--accent)" font-family="var(--font-sans)" font-size="10.5">压缩后先读</text>
+
+                  <rect x="148" y="118" width="230" height="62" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+                  <text x="263" y="139" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="12.5" font-weight="700">NOTES.md</text>
+                  <text x="263" y="156" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="11">面向 Agent 自己 · 跨压缩续跑记忆</text>
+                  <text x="263" y="172" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="10.5">目标 · 决策原因 · 踩坑死路 · 下一步</text>
+
+                  <line x1="464" y1="72" x2="464" y2="116" stroke="var(--ink-quiet)" stroke-width="1.4" marker-end="url(#mem-arrow)"/>
+                  <text x="456" y="99" text-anchor="end" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="10.5">记录偏离</text>
+                  <line x1="628" y1="118" x2="628" y2="74" stroke="var(--ok)" stroke-width="1.4" marker-end="url(#mem-arrow-ok)"/>
+                  <text x="620" y="99" text-anchor="end" fill="var(--ok)" font-family="var(--font-sans)" font-size="10.5">审查前先读</text>
+
+                  <rect x="406" y="118" width="278" height="62" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"/>
+                  <text x="545" y="139" text-anchor="middle" fill="var(--ink)" font-family="var(--font-mono)" font-size="12.5" font-weight="700">implementation-notes.md</text>
+                  <text x="545" y="156" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="11">面向人类验收 · 执行期方案偏离汇报</text>
+                  <text x="545" y="172" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="10.5">做了什么调整 · 为什么偏离原约定</text>
+
+                  <!-- 底部：止损三档策略 -->
+                  <rect x="16" y="206" width="668" height="64" rx="10" fill="none" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="5 4"/>
+                  <text x="32" y="226" fill="var(--accent)" font-family="var(--font-sans)" font-size="11.5" font-weight="700">果断止损阶梯（不与失控上下文纠缠）</text>
+
+                  <rect x="32" y="236" width="188" height="24" rx="5" fill="var(--surface-muted)"/>
+                  <text x="126" y="252" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="11">1. 方向跑偏 → /rewind 回退</text>
+
+                  <rect x="234" y="236" width="206" height="24" rx="5" fill="var(--surface-muted)"/>
+                  <text x="337" y="252" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="11">2. 纠错 2 次无效 → /clear 重开</text>
+
+                  <rect x="454" y="236" width="214" height="24" rx="5" fill="var(--accent-soft)"/>
+                  <text x="561" y="252" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="11" font-weight="600">3. 弯路太远 → 记下教训 · 新会话重来</text>
+                </svg>
+              </div>
+              <figcaption><span class="fig-tag">FIG 08</span>长任务双文件持久化与三档止损机制：用磁盘文档留住“为什么这样决策”和“哪些路走不通”，在上下文漂移时果断止损</figcaption>
+            </figure>
+          </section>
+
+          <!-- ==================== 第五章 ==================== -->
+          <section id="sec-5" class="article-section">
+            <h2 class="section-heading">
+              <span class="section-num-badge">05</span>
+              <span>全链路验证与测试体系</span>
+            </h2>
+            <blockquote class="callout-quote">
+              <p><strong>核心结论</strong>：验证闭环决定了你能放心委派多少工作。没有自验证时，你一次只能盯一两个 Agent；有了快而稳的自动化验证闭环，你的职责才能从“逐行读 diff”转向“定义完成标准并核查验证证据”（来源：验证思考篇 / 智能体测试篇）。</p>
+            </blockquote>
+
+            <h3 id="sec-5-1" class="sub-heading">5.1 教 Agent 真正启动、运行并验收你的应用</h3>
+            <p>测试通过不等于应用能跑起来。要让 Agent 像人类开发者或 QA 一样端到端验证自己的改动（浏览器/CDP、模拟器、本地起服务或容器），需先为应用做好“可被 Agent 操控”的基建（可复现种子数据、测试账号、直达冷门状态的入口），再把整套操作固化为三个递进技能（来源：更大任务篇 / Boris 篇 / 验证思考篇 / 构建应用篇）：</p>
+            <ol>
+              <li><strong><code>run-skill-generator</code></strong>：专门用一次学习会话，让 Agent 搜索并摸清项目的构建、环境变量/令牌、依赖服务与启动方式，沉淀为可复用的启动与测试 Skill（提交入库前务必人工通读确认）。</li>
+              <li><strong><code>run</code></strong>：负责一键启动并驱动当前应用，供后续会话直接调用而无需每次重新摸索。</li>
+              <li><strong><code>verify</code></strong>：针对每个项目（甚至按子目录层级）创建专属的 <code>verify</code> 技能（存放于 <code>.claude/skills/</code> 下），让 Agent 在宣称完成或提交改动前，<strong>实际构建并运行应用来端到端验证修改结果</strong>，并展示真实运行输出或截图作为证据。</li>
+            </ol>
+
+            <h3 id="sec-5-2" class="sub-heading">5.2 六层测试策略与选型指南</h3>
+            <p>智能体需要<strong>一键运行、结果明确（通过/失败）、报错信息具体、具备确定性（无抖动）、运行够快</strong>的检查。静态检查（类型检查、Lint、构建）天生满足这五条，应最先启用；在此之上按问题层次组合六类测试（来源：智能体测试篇 / 验证思考篇 / 构建应用篇）：</p>
+
+            <figure id="fig-09-testing-pyramid" class="article-figure">
+              <div class="diagram-card">
+                <svg viewBox="0 0 700 336" role="img" aria-label="面向编程智能体的测试金字塔：最底层为静态检查（类型、Lint、构建），其上依次为 L1 单元测试、L2 集成测试、重点高亮的 L3 端到端测试、L4 模糊与属性测试、L5 差分测试，以及顶层 L6 形式化验证（TLA+ 与 Lean）。">
+                  <text x="16" y="22" fill="var(--ink-quiet)" font-family="var(--font-mono)" font-size="11" font-weight="600">自底向上：速度由快到慢 · 语义覆盖由局部到全局系统</text>
+
+                  <!-- L6 顶层：形式化验证 -->
+                  <polygon points="186,38 238,76 134,76" fill="var(--surface-muted)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="186" y="67" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="11" font-weight="700">L6 形式化</text>
+                  <line x1="226" y1="62" x2="366" y2="62" stroke="var(--line-strong)" stroke-width="1.2" stroke-dasharray="3 3"/>
+                  <text x="376" y="66" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12"><tspan font-weight="700" fill="var(--ink)">TLA+ / Lean</tspan> · 穷举并发状态机与数学不变量</text>
+
+                  <!-- L5 差分测试 -->
+                  <polygon points="134,79 238,79 260,115 112,115" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="186" y="101" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="11.5" font-weight="700">L5 差分测试</text>
+                  <line x1="252" y1="97" x2="366" y2="97" stroke="var(--line-strong)" stroke-width="1.2" stroke-dasharray="3 3"/>
+                  <text x="376" y="101" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12"><tspan font-weight="700" fill="var(--ink)">新旧比对</tspan> · 大规模迁移/重构防隐性行为偏移</text>
+
+                  <!-- L4 模糊与属性测试 -->
+                  <polygon points="112,118 260,118 282,154 90,154" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="186" y="140" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="11.5" font-weight="700">L4 模糊 &amp; 属性测试</text>
+                  <line x1="274" y1="136" x2="366" y2="136" stroke="var(--line-strong)" stroke-width="1.2" stroke-dasharray="3 3"/>
+                  <text x="376" y="140" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12"><tspan font-weight="700" fill="var(--ink)">随机生成 + 最小反例</tspan> · 撞击极端输入与边界</text>
+
+                  <!-- L3 端到端测试（陶土红核心高亮） -->
+                  <polygon points="90,157 282,157 304,195 68,195" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/>
+                  <text x="186" y="180" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="12.5" font-weight="700">★ L3 端到端（E2E）</text>
+                  <line x1="296" y1="176" x2="366" y2="176" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="3 3"/>
+                  <text x="376" y="180" fill="var(--accent)" font-family="var(--font-sans)" font-size="12" font-weight="700">最值得投入 · 真实用户链路 + 独立隔离 DB</text>
+
+                  <!-- L2 集成测试 -->
+                  <polygon points="68,198 304,198 326,234 46,234" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="186" y="220" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="12" font-weight="700">L2 集成测试</text>
+                  <line x1="318" y1="216" x2="366" y2="216" stroke="var(--line-strong)" stroke-width="1.2" stroke-dasharray="3 3"/>
+                  <text x="376" y="220" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12"><tspan font-weight="700" fill="var(--ink)">真实容器优先</tspan> · 先于 E2E 验证模块与 DB 契约</text>
+
+                  <!-- L1 单元测试 -->
+                  <polygon points="46,237 326,237 348,273 24,273" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="186" y="259" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="12" font-weight="700">L1 单元测试</text>
+                  <line x1="340" y1="255" x2="366" y2="255" stroke="var(--line-strong)" stroke-width="1.2" stroke-dasharray="3 3"/>
+                  <text x="376" y="259" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12"><tspan font-weight="700" fill="var(--ink)">具体输入输出样例</tspan> · 先写失败测试防同向理解错</text>
+
+                  <!-- 基座：静态检查 -->
+                  <rect x="16" y="278" width="340" height="40" rx="6" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.5"/>
+                  <text x="186" y="302" text-anchor="middle" fill="var(--ok)" font-family="var(--font-mono)" font-size="12" font-weight="700">基座：Types · Lint · Build（静态检查）</text>
+                  <line x1="356" y1="298" x2="366" y2="298" stroke="var(--ok)" stroke-width="1.4"/>
+                  <text x="376" y="302" fill="var(--ok)" font-family="var(--font-sans)" font-size="12" font-weight="600">运行 0 行代码即拦截低级错误 · 最先启用</text>
+                </svg>
+              </div>
+              <figcaption><span class="fig-tag">FIG 09</span>参考《智能体测试篇》重绘：从静态检查基座到形式化验证的六层测试金字塔，L3 端到端测试最难被 Agent“蒙混过关”</figcaption>
+            </figure>
+
+            <div id="table-4" class="table-wrap">
+              <table class="data-table">
+                <caption>智能体六层测试策略与选型指南</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">层级</th>
+                    <th scope="col">测试类型</th>
+                    <th scope="col">捕获的问题</th>
+                    <th scope="col">面向 Agent 的落地要点</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">L1</th>
+                    <td><strong>单元测试</strong></td>
+                    <td>单个函数/模块的逻辑边界</td>
+                    <td><strong>防同向写错</strong>：代码与单测都由 Agent 写时极易一起理解错需求。直接给具体输入输出样例（如“$100 应付 $100，$101 应付 $90.90”），且要求先写失败测试再实现，修 Bug 先写复现测试</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">L2</th>
+                    <td><strong>集成测试</strong></td>
+                    <td>模块间协作、API 与 DB 契约、字段/迁移/时区不一致</td>
+                    <td><strong>在端到端测试之前先做集成测试</strong>。数据库等可控依赖尽量用真实服务（如容器化 Postgres）；<strong>拿不到的外部依赖服务按规范 Mock</strong>（对方提供测试模式时优先用测试模式）</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">L3</th>
+                    <td><strong>端到端（E2E）测试</strong></td>
+                    <td>完整用户旅程是否真正跑通（最难被 Agent “蒙混过关”）</td>
+                    <td><strong>最值得投入的测试类型</strong>。优先覆盖“挂了会半夜把你叫醒”的核心路径及异常分支。采用封闭隔离环境（Hermetic）：<strong>每次测试都在本地或云端环境创建独立的数据库实例</strong>、预置种子数据、可靠语义选择器（如按按钮文本定位）、等明确状态信号而非 <code>sleep</code>，并在多个关键节点验证防止硬编码作弊</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">L4</th>
+                    <td><strong>模糊测试 &amp; 属性测试</strong></td>
+                    <td>人工难以想到的极端输入、状态组合与边界漏洞</td>
+                    <td><strong>模糊测试（Fuzzing）</strong>：用随机/畸形/不确定输入撞击应用，验证不会崩溃或产生不可预期异常，适合纳入定期巡检。<br><strong>属性测试（Property-based Testing）</strong>：用 <code>fast-check</code>（JS/TS）、<code>Hypothesis</code>（Python）、<code>proptest</code>（Rust）等框架，围绕“必须恒成立的属性”（往返一致性、不变量、幂等性、等价一致性）自动生成成千上万组随机输入尝试证伪，并在失败时自动缩减为最小反例交给 Agent 修复。注意多条属性互相约束，避免平凡实现过关</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">L5</th>
+                    <td><strong>差分测试</strong></td>
+                    <td><strong>大规模功能迁移或重构</strong>时的隐性行为偏移</td>
+                    <td>以旧系统作为标准答案：将同一批随机输入或线上真实流量样本同时喂给新旧系统比对输出；对空白字符/时间戳等无关字段做归一化，并维护一份“已批准变更清单”区分有意改动与回归 Bug</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">L6</th>
+                    <td><strong>形式化验证（TLA+ / Lean）</strong></td>
+                    <td>并发竞态、分布式队列、同步/重试/锁机制、以及对所有输入恒成立的数学性质</td>
+                    <td><strong>顺序/并发状态机问题用 TLA+</strong>；<strong>证明对所有输入都成立的性质用 Lean</strong>（如“退款永不超过实付”）。让 Agent 建模并用<strong>通俗语言陈述不变量（invariants）</strong>；因为验证的是抽象模型，务必先人工核对规则并故意破坏设计确认检测器会报错，<strong>先在实际实现中复现每一个反例，然后再修复</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div id="card-prompt-5" class="prompt-card">
+              <div class="snippet-bar">
+                <span class="snippet-title">可复用 Prompt 参考 · TLA+ 状态机建模</span>
+                <div class="snippet-actions">
+                  <button class="copy-btn" type="button" data-copy-target="prompt-5">复制</button>
+                </div>
+              </div>
+              <p id="prompt-5" class="prompt-text">用 TLA+ 为同步逻辑建模，并用通俗语言陈述不变量（invariants）。先在实际实现中复现每一个反例，然后再进行修复。</p>
+            </div>
+
+            <figure id="fig-10-unit-vs-e2e" class="article-figure">
+              <img src="assets/fig-unit-vs-e2e.png" alt="单元测试失败与端到端测试失败的对比：左侧单元测试仅输出 Error: Timeout after 30s，右侧端到端测试同时提供步骤追踪 Trace、页面截图和具体故障说明" loading="lazy">
+              <figcaption><span class="fig-tag">FIG 10</span>为什么端到端测试最值得投入（来自《验证思考篇》）：单测超时往往只吐出一行模糊报错，而 E2E 能直接提供执行链路 Trace、现场截图与精确故障原因，让 Agent 快速自主修复。（点击可放大）</figcaption>
+            </figure>
+
+            <h3 id="sec-5-3" class="sub-heading">5.3 失败熔断、防篡改铁律与风险分级把关</h3>
+            <ul>
+              <li><strong>失败重试 3 次转人工，避免死循环</strong>（来源：验证思考篇 / 代码审查篇 / 更大任务篇）
+                <ul>
+                  <li>无论是测试修复还是多轮 AI 代码审查，都必须设收敛上限：<strong>失败的测试重试 3 次后仍然失败，必须停下并引入人工介入</strong>；AI 审查超过 3 轮仍在不停发现新问题时，也应暂停并退后一步重审整体方案（避免像 Claude Code 团队早年那样出现一夜跑 50 多轮审查修复的消耗战）。</li>
+                  <li>使用 Stop Hook 强制跑测试时，需确保 Hook 不与 Prompt 限制冲突（Claude Code 连续拦截 8 次后会自动放行以防彻底卡死），且务必从本来就能跑通的基线测试起步。</li>
+                </ul>
+              </li>
+              <li><strong>核心铁律：改动不能修改评判自身的检查规则</strong>（来源：验证思考篇 / 构建应用篇 / 智能体测试篇）
+                <ul>
+                  <li>严禁 Agent 为了“凑过测试”而修改测试断言或审查规则。审查器应从<strong>基准分支/默认分支</strong>读取 <code>REVIEW.md</code> 而非 PR 改动版本；通过 Hook 拦截对测试目录的静默修改，并在 CI 中强制要求修改 <code>e2e/</code> 或门禁规则的 PR 必须经过人工审批。</li>
+                  <li>审批仅对特定 commit 有效——审查期间若有新提交推入，原有通过状态必须自动作废。</li>
+                </ul>
+              </li>
+              <li><strong>把人的注意力精准放到高风险处</strong>（来源：代码审查篇 / 更大任务篇）
+                <ul>
+                  <li>维护简短的 <strong><code>REVIEW.md</code></strong>，由代码所有者写清该仓库里“真正的失败长什么样”、限制吹毛求疵（nit）、要求给出具体文件行号作为证据，并将问题按 <code>Important</code> / <code>Nit</code> / <code>Pre-existing</code> 分级。</li>
+                  <li><strong>按变更风险分级审批</strong>（依改动内容而非作者判定）：低风险改动（文档、特性开关内增量改动等）在全部自动化检查与安全审查通过后可走轻量通道；中风险常规产品改动需 1 人审批；高风险核心路径（鉴权、计费、CI/发布流、数据库迁移等）强制双人把关，且<strong>机器审批永远不能顶替必需的人类席位</strong>。</li>
+                  <li>在大任务审查前，先让 Agent 输出一份<strong>审查前置清单</strong>：哪些改动最难回滚、每项改动跑了什么验证、还有哪些没检查、做了哪些值得人类知晓的决策。</li>
+                </ul>
+              </li>
+            </ul>
+
+            <figure id="fig-11-review-lifecycle" class="article-figure">
+              <div class="diagram-card">
+                <svg viewBox="0 0 680 526" role="img" aria-label="从提交 PR 前到合并后的自动化审查流水线与按风险分级审批：包含验证、必过 CI、AI 代码审查、安全审查、基于风险的 0/1/2 人审批、合并队列、特性开关内部先行、灰度发布以及监控与回滚。">
+                  <path d="M16 34 L16 462" fill="none" stroke="var(--line-strong)" stroke-width="1.4"/>
+
+                  <!-- 自动化节点图标 -->
+                  <g>
+                    <circle cx="16" cy="34" r="7.5" fill="var(--surface)" stroke="var(--surface)" stroke-width="2"/>
+                    <circle cx="16" cy="34" r="7" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.3"/>
+                    <path d="M12.6 34 L15 36.4 L19.4 31.8" fill="none" stroke="var(--ok)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+                    <circle cx="16" cy="115" r="7.5" fill="var(--surface)" stroke="var(--surface)" stroke-width="2"/>
+                    <circle cx="16" cy="115" r="7" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.3"/>
+                    <path d="M12.6 115 L15 117.4 L19.4 112.8" fill="none" stroke="var(--ok)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+                    <circle cx="16" cy="162" r="7.5" fill="var(--surface)" stroke="var(--surface)" stroke-width="2"/>
+                    <circle cx="16" cy="162" r="7" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.3"/>
+                    <path d="M12.6 162 L15 164.4 L19.4 159.8" fill="none" stroke="var(--ok)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+                    <circle cx="16" cy="209" r="7.5" fill="var(--surface)" stroke="var(--surface)" stroke-width="2"/>
+                    <circle cx="16" cy="209" r="7" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.3"/>
+                    <path d="M12.6 209 L15 211.4 L19.4 206.8" fill="none" stroke="var(--ok)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+                    <!-- 人工分级审批菱形高亮 -->
+                    <circle cx="16" cy="256" r="9" fill="var(--surface)"/>
+                    <polygon points="16,248 24,256 16,264 8,256" fill="var(--accent)"/>
+
+                    <circle cx="16" cy="337" r="7.5" fill="var(--surface)" stroke="var(--surface)" stroke-width="2"/>
+                    <circle cx="16" cy="337" r="7" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.3"/>
+                    <path d="M12.6 337 L15 339.4 L19.4 334.8" fill="none" stroke="var(--ok)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+                    <circle cx="16" cy="401" r="7.5" fill="var(--surface)" stroke="var(--surface)" stroke-width="2"/>
+                    <circle cx="16" cy="401" r="7" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.3"/>
+                    <path d="M12.6 401 L15 403.4 L19.4 398.8" fill="none" stroke="var(--ok)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+                    <circle cx="16" cy="431" r="7.5" fill="var(--surface)" stroke="var(--surface)" stroke-width="2"/>
+                    <circle cx="16" cy="431" r="7" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.3"/>
+                    <path d="M12.6 431 L15 433.4 L19.4 428.8" fill="none" stroke="var(--ok)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+
+                    <!-- 恢复机制图标 -->
+                    <circle cx="16" cy="462" r="8" fill="var(--surface)"/>
+                    <path d="M21.6 464 A6 6 0 1 1 19.4 457" fill="none" stroke="var(--ink-secondary)" stroke-width="1.4" stroke-linecap="round"/>
+                    <path d="M16.6 455.4 L19.6 457 L18.6 460.2" fill="none" stroke="var(--ink-secondary)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  </g>
+
+                  <!-- 阶段标签与文字 -->
+                  <text x="38" y="14" fill="var(--ink-quiet)" font-family="var(--font-mono)" font-size="11" font-weight="600" letter-spacing="0.06em">提交 PR 之前</text>
+                  <text x="38" y="38" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">先完成工作验证</text>
+                  <text x="268" y="38" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12.5">Agent 运行测试、构建与 Lint；全新上下文独立审查 diff</text>
+
+                  <text x="38" y="95" fill="var(--ink-quiet)" font-family="var(--font-mono)" font-size="11" font-weight="600" letter-spacing="0.06em">在每个 PR 上</text>
+                  <text x="38" y="119" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">必过 CI 门禁</text>
+                  <text x="268" y="119" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12.5">Lint、类型检查、跨平台测试、构建与打包，任一标红即阻断合并</text>
+
+                  <text x="38" y="166" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">AI 多代理代码审查</text>
+                  <text x="268" y="166" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12.5">多智能体并行找缺陷，独立验证者逐条投票过滤噪声，按严重度排序</text>
+
+                  <text x="38" y="213" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">独立安全审查</text>
+                  <text x="268" y="213" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12.5">独立运行一轮安全扫描；两类审查中有未关闭的重要问题均阻断合并</text>
+
+                  <!-- 人工风险分级审批高亮底条 -->
+                  <rect x="30" y="237" width="640" height="48" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+                  <text x="38" y="261" fill="var(--accent)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">按变更风险分级审批</text>
+                  <text x="268" y="256" fill="var(--ink)" font-family="var(--font-sans)" font-size="12.5" font-weight="600">依改动内容判定：0 人（低风险）/ 1 人（常规）/ 2 人（核心路径）</text>
+                  <text x="268" y="274" fill="var(--accent)" font-family="var(--font-sans)" font-size="11.5">鉴权、计费、迁移与 CI 强制双人把关 · 机器审批不顶替人类席位</text>
+
+                  <text x="38" y="317" fill="var(--ink-quiet)" font-family="var(--font-mono)" font-size="11" font-weight="600" letter-spacing="0.06em">合并阶段</text>
+                  <text x="38" y="341" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">合并队列</text>
+                  <text x="268" y="341" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12.5">基于最新主干应用当前变更后重跑全量检查（合入后再做主干回归）</text>
+
+                  <text x="38" y="381" fill="var(--ink-quiet)" font-family="var(--font-mono)" font-size="11" font-weight="600" letter-spacing="0.06em">合并之后</text>
+                  <text x="38" y="405" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">特性开关 · 内部先行</text>
+                  <text x="268" y="405" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12.5">先置于开关后供内部试用验证，再面向全量用户开放</text>
+
+                  <text x="38" y="435" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">灰度发布</text>
+                  <text x="268" y="435" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12.5">先发测试/最新渠道，稳定渠道随后分批跟进</text>
+
+                  <text x="38" y="465" fill="var(--ink)" font-family="var(--font-sans)" font-size="13.5" font-weight="700">监控、向前修复或回滚</text>
+                  <text x="268" y="465" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12.5">开关随时熔断，异常构建立即回滚，保障发布底线</text>
+
+                  <!-- 底部图例 -->
+                  <line x1="16" y1="490" x2="670" y2="490" stroke="var(--line)" stroke-width="1"/>
+                  <circle cx="16" cy="511" r="6.5" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.3"/>
+                  <path d="M13 511 L15.2 513.2 L19.2 509" fill="none" stroke="var(--ok)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                  <text x="30" y="515" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12">自动化门禁环节</text>
+
+                  <polygon points="154,504 161,511 154,518 147,511" fill="var(--accent)"/>
+                  <text x="168" y="515" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12">人工决策（按风险分级）</text>
+
+                  <path d="M353.6 513 A5.8 5.8 0 1 1 351.4 506" fill="none" stroke="var(--ink-secondary)" stroke-width="1.3" stroke-linecap="round"/>
+                  <path d="M348.6 504.4 L351.6 506 L350.6 509.2" fill="none" stroke="var(--ink-secondary)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+                  <text x="364" y="515" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="12">发布后恢复兜底</text>
+                </svg>
+              </div>
+              <figcaption><span class="fig-tag">FIG 11</span>复用并适配自《代码审查篇》原生 SVG：绝大部分检查完全自动化，把人类的稀缺注意力精准投放到高风险变更的审批席位上</figcaption>
+            </figure>
+
+            <h3 id="sec-5-4" class="sub-heading">5.4 <code>/verify</code> 触发时机与测试套件维护（简版，待设计阶段展开）</h3>
+            <div class="note-box">
+              <strong>说明</strong>：本节先记录当前确定的核心原则，具体的门禁编排、CI 分层与完整维护机制留待后续工作流设计阶段再深入展开。
+            </div>
+            <ul>
+              <li><strong>触发时机基本脉络</strong>（来源：验证思考篇 / 最佳实践篇）
+                <ul>
+                  <li><strong>先跑廉价检查，重型检查后置</strong>：开发迭代期先跑快速的静态检查、单测与受影响集成测试；提交/收尾前触发 <code>/verify</code> 实跑验证（新门禁可按 <code>off → observe → enforce</code> 渐进灰度）；提 PR 前过独立审查与安全检查；合入前由 CI 全量检查与合并队列兜底；合入 <code>master</code> 后执行主干回归测试（见 3.4 节）。</li>
+                </ul>
+              </li>
+              <li><strong>测试库防污染与套件维护基础约定</strong>
+                <ul>
+                  <li><strong>测试库脚本重导机制</strong>：<strong>每做一个新需求，需要重新导出测试库脚本，并在本地验证时导入，保证测试库不被污染</strong>，确保每次验证都基于干净、可复现的基线状态。</li>
+                  <li><strong>零容忍不稳定测试（Flaky Tests）</strong>：禁止靠 <code>sleep</code>、跳过或盲目重试掩盖抖动；把不稳定测试当作真实 Bug 查明根因并修复，同时定期精简膨胀的测试套件。</li>
+                </ul>
+              </li>
+            </ul>
+          </section>
+
+          <!-- ==================== 第六章 ==================== -->
+          <section id="sec-6" class="article-section">
+            <h2 class="section-heading">
+              <span class="section-num-badge">06</span>
+              <span>复利闭环与过时习惯清单</span>
+            </h2>
+
+            <h3 id="sec-6-1" class="sub-heading">6.1 把反复出现的问题沉淀为永久护栏</h3>
+            <p>每次人工不得不介入帮 Agent 兜底，都是一次提升整个研发体系上限的机会（来源：构建应用篇 / 更大任务篇 / 代码审查篇 / 验证思考篇）：</p>
+            <ol>
+              <li><strong>重复做的事全面自动化</strong>：同一类维护杂务（清死代码、修偶发测试、模糊测试巡检、优化 CI 耗时、保持文档同步）交给云端或本地定时任务（<code>/schedule</code> / <code>/loop</code>）周期运行，只对可复现问题自动提草稿 PR。</li>
+              <li><strong>两次以上的同类错误，从源头固化为规则</strong>：
+                <ul>
+                  <li>先反问 Agent：“<em>你原本需要看到什么信息，才能第一次就做对？</em>”——补齐缺失日志、文档或工具权限。</li>
+                  <li><strong>能机械判定的错误（纠正两次以上）直接写成 Lint 规则或 Hook</strong>；无法机械判定但具共性的模式，沉淀进 <code>AGENTS.md</code>、专用 Skill 或 <code>REVIEW.md</code>（Claude Code 团队的标准是：至少在 2 个 PR 中出现、可从 diff 识别、经 3 个代理尝试证伪后由人批准入库）。</li>
+                </ul>
+              </li>
+              <li><strong>把历史故障转化为按需检查与评测集（Eval）</strong>：
+                <ul>
+                  <li>维护<strong>按 diff 条件按需触发的可靠性检查清单</strong>（如 Claude Code 团队维护的 39 项历史故障清单，每次仅触发匹配的 3–10 项），避免靠人脑死记历史事故。</li>
+                  <li>每次线上故障或 PR 回滚，都沉淀为审查器的评测用例（搭配稳定 PR 对照组防误报），每次调整提示词、规则或升级模型时重跑打分，用“人工耗时下降 + 回滚率/故障率不升”作为护栏指标。</li>
+                </ul>
+              </li>
+            </ol>
+
+            <figure id="fig-12-eval-flywheel" class="article-figure">
+              <div class="diagram-card">
+                <svg viewBox="0 0 700 226" role="img" aria-label="线上故障转化为评测集与永久护栏的复利闭环：故障或回滚经专家核验为真实缺陷后加入评测集，驱动每日评测打分；每次调整审查器的提示词、规则或模型后对比得分，提升则保留、否则回退，形成持续演进的复利飞轮。">
+                  <defs>
+                    <marker id="ev-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--ink-quiet)"/>
+                    </marker>
+                    <marker id="ev-arrow-accent" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--accent)"/>
+                    </marker>
+                    <marker id="ev-arrow-ok" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                      <path d="M0 0 L8 4 L0 8 Z" fill="var(--ok)"/>
+                    </marker>
+                  </defs>
+
+                  <!-- 上排：故障沉淀路径 -->
+                  <rect x="16" y="20" width="186" height="54" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="109" y="43" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13" font-weight="700">1. 线上故障或回滚</text>
+                  <text x="109" y="62" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11.5">导致出错的真实变更</text>
+
+                  <line x1="202" y1="47" x2="254" y2="47" stroke="var(--ink-quiet)" stroke-width="1.5" marker-end="url(#ev-arrow)"/>
+
+                  <rect x="256" y="20" width="188" height="54" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="350" y="43" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13" font-weight="700">2. 核验真实缺陷</text>
+                  <text x="350" y="62" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11.5">提炼触发条件与反例</text>
+
+                  <line x1="444" y1="47" x2="496" y2="47" stroke="var(--ink-quiet)" stroke-width="1.5" marker-end="url(#ev-arrow)"/>
+
+                  <rect x="498" y="20" width="186" height="54" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.5"/>
+                  <text x="591" y="43" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13" font-weight="700">3. 加入评测集 / 护栏</text>
+                  <text x="591" y="62" text-anchor="middle" fill="var(--ok)" font-family="var(--font-sans)" font-size="11.5">配稳定 PR 对照防误报</text>
+
+                  <!-- 折线汇聚到每日评测 -->
+                  <path d="M591 74 L591 102 L350 102 L350 124" fill="none" stroke="var(--ok)" stroke-width="1.5" marker-end="url(#ev-arrow-ok)"/>
+
+                  <!-- 下排：评测与持续演进闭环 -->
+                  <rect x="16" y="126" width="186" height="54" rx="8" fill="var(--surface-muted)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="109" y="149" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13" font-weight="700">6. 调整审查器 / 规则</text>
+                  <text x="109" y="168" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11.5">提示词、Lint、Skill 或模型</text>
+
+                  <line x1="202" y1="153" x2="254" y2="153" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#ev-arrow-accent)"/>
+
+                  <rect x="256" y="126" width="188" height="54" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
+                  <text x="350" y="149" text-anchor="middle" fill="var(--accent)" font-family="var(--font-sans)" font-size="13" font-weight="700">4. 自动重跑评测集</text>
+                  <text x="350" y="168" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="11.5">逐条用例与对照组打分</text>
+
+                  <line x1="444" y1="153" x2="496" y2="153" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#ev-arrow-accent)"/>
+
+                  <rect x="498" y="126" width="186" height="54" rx="8" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.4"/>
+                  <text x="591" y="149" text-anchor="middle" fill="var(--ink)" font-family="var(--font-sans)" font-size="13" font-weight="700">5. 得分提升？</text>
+                  <text x="591" y="168" text-anchor="middle" fill="var(--ink-quiet)" font-family="var(--font-sans)" font-size="11.5">提升则保留 · 退化则回退</text>
+
+                  <!-- 底部反馈循环回 6 -->
+                  <path d="M591 180 L591 210 L109 210 L109 182" fill="none" stroke="var(--ink-quiet)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ev-arrow)"/>
+                  <rect x="266" y="198" width="168" height="22" rx="11" fill="var(--surface)"/>
+                  <text x="350" y="213" text-anchor="middle" fill="var(--ink-secondary)" font-family="var(--font-sans)" font-size="11">下一轮规则升级与模型迭代</text>
+                </svg>
+              </div>
+              <figcaption><span class="fig-tag">FIG 12</span>复用并适配自《代码审查篇》原生 SVG：每一次故障与回滚都成为评测集的新增用例，让研发护栏随时间复利增长</figcaption>
+            </figure>
+
+            <h3 id="sec-6-2" class="sub-heading">6.2 伴随模型升级，可以放手的过时旧习惯</h3>
+            <p>随着模型能力与上下文窗口演进，以下早期经验已逐渐过时，定期清理时可优先对照瘦身（来源：最佳实践篇 §08）：</p>
+
+            <div id="table-5" class="table-wrap">
+              <table class="data-table">
+                <caption>伴随模型升级可以放手的过时旧习惯清单</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">过去的旧习惯</th>
+                    <th scope="col">为什么现在可以不再这么做</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row" style="white-space: normal;">把上下文窗口当成最大瓶颈，激进地手工管理</th>
+                    <td>主流模型已支持 1M 窗口且具备自动压缩；只需在<strong>不同任务之间</strong>运行 <code>/clear</code> 聚焦上下文、降低成本即可</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" style="white-space: normal;">在容易漏掉的指令上堆砌 <code>IMPORTANT</code> 或全大写</th>
+                    <td>现代模型能良好遵守平实指令，过度强调反而导致误套规则；零例外红线改写为 Hook/<code>deny</code> 规则，淹没在长文里则精简 <code>AGENTS.md</code></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" style="white-space: normal;">单纯为了保护主会话上下文而拆子代理</th>
+                    <td>上下文耗尽已非主要矛盾；子代理价值在于<strong>并行提速、隔离冗长日志、零上下文独立审查与只读权限约束</strong></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" style="white-space: normal;">以为把任务转给子代理就能获得“更聪明的答案”</th>
+                    <td>子代理默认用同等或更小模型；独立审查有效是因为没有编码先入为主，而非模型更强</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" style="white-space: normal;">在提示词里写 <code>think hard</code> / <code>be thorough</code></th>
+                    <td>真正控制推理深度的是 <code>effort</code> 档位（<code>/effort low/medium/high/xhigh/max</code>）；单轮加码可用 <code>ultrathink</code></td>
+                  </tr>
+                  <tr>
+                    <th scope="row" style="white-space: normal;">反复催促“继续干、不要偷懒、循环到完成”</th>
+                    <td>现代模型通常会主动做完约定任务；无人值守任务用可验证的检查、<code>/goal</code> 或 Stop Hook 兜底更可靠</td>
+                  </tr>
+                  <tr>
+                    <th scope="row" style="white-space: normal;">在 <code>AGENTS.md</code> 里长篇描述仓库架构与目录结构</th>
+                    <td>Agent 会自己读代码；只记录代码里读不出的约束、坑点和命令</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- ==================== 附录 ==================== -->
+          <section id="sec-appendix" class="article-section">
+            <h2 class="section-heading">
+              <span class="section-num-badge">附</span>
+              <span>附录：原文索引与落位核对</span>
+            </h2>
+
+            <h3 id="sec-app-a" class="sub-heading">A. 9 篇原文索引（<code>dist-site/posts/</code>）</h3>
+            <div id="table-6" class="table-wrap">
+              <table class="data-table">
+                <caption>9 篇一线实践与官方文档译文索引</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">简称</th>
+                    <th scope="col">文章目录</th>
+                    <th scope="col">核心主题</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Boris 篇</th>
+                    <td><code>boris-how-i-use-claude-code</code></td>
+                    <td>Projects 编排、云端运行、Auto Mode、<code>verify</code> Skill、高层次目标、MCP、产品/设计/威胁模型入库、讲解视频</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">最佳实践篇</th>
+                    <td><code>claude-code-best-practices</code></td>
+                    <td>确定性 vs. 非确定性指令、<code>AGENTS.md</code>/<code>CLAUDE.md</code> ≤200 行、<code>/doctor prompt-audit</code>、Hooks/沙箱、子代理成本、无人值守、过时习惯</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">代码审查篇</th>
+                    <td><code>how-claude-code-team-does-code-review</code></td>
+                    <td>多层审查流水线、AI 审查与独立验证者投票、安全阻断、风险分级审批、<code>REVIEW.md</code>、3 轮收敛、故障转 Eval、讲解文档共享上下文</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">验证思考篇</th>
+                    <td><code>how-claude-code-team-thinks-about-verification</code></td>
+                    <td>E2E/属性/差分三类测试、<code>verify</code> 实跑、失败 3 次转人工、39 项按需可靠性清单、改动不改自身检查、观察→强制门禁、漏检转规则</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">构建应用篇</th>
+                    <td><code>how-i-use-claude-code-to-build-apps</code></td>
+                    <td>完整成品开场、Coordinator 调度、可自试玩基建、Artifacts 调参、子代理上下文粒度与证伪、TLA+/Lean、<code>NOTES.md</code>、Worktree 技巧、定时巡检</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">更大任务篇</th>
+                    <td><code>how-to-hand-claude-code-bigger-work</code></td>
+                    <td><code>run-skill-generator</code>/<code>/verify</code>、完整问题与预期结果、启动前访谈与 <code>implementation-notes.md</code>、子代理证伪、Stop Hook、错两次写规则、Auto Mode 配置、审查前置清单</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">计划模式已死篇</th>
+                    <td><code>plan-mode-is-dead</code></td>
+                    <td>规划 ≠ 静态计划文档、长 AI 文本阅读痛点、理解→行动→检查→澄清→调整迭代循环</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">智能体测试篇</th>
+                    <td><code>testing-for-coding-agents</code></td>
+                    <td>智能体六层测试金字塔（静态检查→单测→真实容器集成→封闭隔离 E2E→属性测试→TLA+）、7 步搭建 E2E 套件、测试套件决定委派上限</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">HTML 威力篇</th>
+                    <td><code>unreasonable-effectiveness-of-html</code></td>
+                    <td>HTML 相比 Markdown 的五大优势、单页讲解文档（Explainer）、方案探索/PR 批注/交互原型/定制编辑器与“Copy as prompt”双向回路</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3 id="sec-app-b" class="sub-heading">B. 原 22 条笔记落位核对表</h3>
+            <div id="table-7" class="table-wrap">
+              <table class="data-table">
+                <caption>原 22 条笔记要点在新结构中的落位核对表</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">原编号</th>
+                    <th scope="col">原始要点摘要</th>
+                    <th scope="col">新笔记落位</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">#1</th>
+                    <td>用 Skill + 子代理复刻 Projects 编排层；<code>huddle</code>、<code>herdr.dev</code></td>
+                    <td><a href="#sec-3-1">三、3.1</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#2</th>
+                    <td>每项目创建 <code>verify</code> 技能（单测/集成、模糊测试、属性测试 <code>fast-check</code>/<code>Hypothesis</code>）</td>
+                    <td><a href="#sec-5-1">五、5.1</a> &amp; <a href="#sec-5-2">5.2</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#3</th>
+                    <td>用更高层次的目标提示词</td>
+                    <td><a href="#sec-1-1">一、1.1</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#4</th>
+                    <td>常用工具配置 MCP</td>
+                    <td><a href="#sec-2-2">二、2.2</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#5</th>
+                    <td>产品原则、设计原则和威胁模型写进代码库（防过度保守）</td>
+                    <td><a href="#sec-2-1">二、2.1</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#6</th>
+                    <td>总结并修复自动化过程中反复出现的问题</td>
+                    <td><a href="#sec-6-1">六、6.1</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#7</th>
+                    <td>读代码生成单页 HTML 讲解文档 / 沉淀可复用 Skill</td>
+                    <td><a href="#sec-1-3">一、1.3</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#8</th>
+                    <td>教 Agent 运行和测试：<code>run-skill-generator</code> / <code>run</code> / <code>verify</code></td>
+                    <td><a href="#sec-5-1">五、5.1</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#9</th>
+                    <td>执行中维护 <code>implementation-notes.md</code> 记录偏离方案及原因</td>
+                    <td><a href="#sec-4-1">四、4.1</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#10</th>
+                    <td>设计、开发、验证使用上下文隔离的子代理</td>
+                    <td><a href="#sec-3-2">三、3.2</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#11</th>
+                    <td><code>/doctor prompt-audit agents.md</code>、<code>AGENTS.md</code> ≤200 行、项目专用 Skill</td>
+                    <td><a href="#sec-2-3">二、2.3</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#12</th>
+                    <td>测试发现交给全新代理尝试证伪，只输出可复现问题</td>
+                    <td><a href="#sec-3-3">三、3.3</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#13</th>
+                    <td>TLA+ 验证状态机（陈述不变量、先复现反例再修）；并发用 TLA+，全输入性质用 Lean</td>
+                    <td><a href="#sec-5-2">五、5.2</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#14</th>
+                    <td>长任务维护 <code>NOTES.md</code>，每次上下文压缩后先读</td>
+                    <td><a href="#sec-4-1">四、4.1</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#15</th>
+                    <td>弯路走太远救不回来，留踩坑记录后重新开始</td>
+                    <td><a href="#sec-4-2">四、4.2</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#16</th>
+                    <td>重复做的事自动化，两次以上错误写成 Lint 规则</td>
+                    <td><a href="#sec-6-1">六、6.1</a> &amp; <a href="#sec-2-4">二、2.4</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#17</th>
+                    <td>端到端测试最值得投入，每次创建独立数据库实例</td>
+                    <td><a href="#sec-5-2">五、5.2</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#18</th>
+                    <td>大规模迁移或重构时使用差分测试</td>
+                    <td><a href="#sec-5-2">五、5.2</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#19</th>
+                    <td>端到端前先做集成测试，外部依赖拿不到按规范 Mock</td>
+                    <td><a href="#sec-5-2">五、5.2</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#20</th>
+                    <td>失败测试重试 3 次仍失败需人工介入防死循环</td>
+                    <td><a href="#sec-5-3">五、5.3</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#21</th>
+                    <td>完整 Git + Worktree 分支、禁止开发 worktree 推远端、Squash 合并与主干回归/热修流程</td>
+                    <td><a href="#sec-3-4">三、3.4</a></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">#22</th>
+                    <td><code>/verify</code> 等测试触发时机与测试套件维护（新需求重导测试库脚本防污染；简版预留展开）</td>
+                    <td><a href="#sec-5-4">五、5.4</a></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </article>
+
+        <footer class="article-footer">
+          <span>AI 编程智能体工程实践笔记 · 暖纸编辑风长文版</span>
+          <span>源文件：AI_CODING_AGENT_NOTES.md · 共 6 章 2 附录</span>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <!-- 图片放大灯箱 -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-hidden="true" aria-label="图片放大预览">
+    <button id="lightbox-close" class="lightbox-close" type="button" aria-label="关闭预览">&times;</button>
+    <img id="lightbox-img" src="" alt="">
+    <div id="lightbox-caption" class="lightbox-caption"></div>
+  </div>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const body = document.body;
+      const openBtn = document.getElementById('menu-open-btn');
+      const closeBtn = document.getElementById('menu-close-btn');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const progressFill = document.getElementById('progress-fill');
+      const progressPct = document.getElementById('progress-pct');
+      const navLinks = Array.from(document.querySelectorAll('.nav-link[data-section]'));
+      const themeBtns = Array.from(document.querySelectorAll('[data-theme-toggle]'));
+
+      // 1. 浅色 / 暗色模式切换（默认跟随系统，点击二态切换并持久化）
+      function getEffectiveTheme() {
+        const explicit = root.dataset.theme;
+        if (explicit === 'light' || explicit === 'dark') return explicit;
+        return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+
+      function syncThemeLabels() {
+        const isDark = getEffectiveTheme() === 'dark';
+        const label = isDark ? '切换为浅色模式' : '切换为暗色模式';
+        themeBtns.forEach((btn) => {
+          btn.setAttribute('aria-label', label);
+          btn.setAttribute('title', label);
+          btn.setAttribute('aria-pressed', String(isDark));
+        });
+      }
+
+      themeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = getEffectiveTheme() === 'dark' ? 'light' : 'dark';
+          root.dataset.theme = next;
+          try { localStorage.setItem('oa-article-theme', next); } catch (_) {}
+          syncThemeLabels();
+        });
+      });
+
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeLabels);
+      syncThemeLabels();
+
+      // 2. 左侧目录展开 / 收起（桌面端默认展开）
+      function isMobile() {
+        return window.matchMedia('(max-width: 960px)').matches;
+      }
+
+      function setMenuOpen(open) {
+        if (isMobile()) {
+          body.classList.toggle('sidebar-open', open);
+        } else {
+          body.classList.toggle('sidebar-collapsed', !open);
+        }
+        if (openBtn) openBtn.setAttribute('aria-expanded', String(open));
+      }
+
+      if (openBtn) openBtn.addEventListener('click', () => setMenuOpen(true));
+      if (closeBtn) closeBtn.addEventListener('click', () => setMenuOpen(false));
+      if (backdrop) {
+        backdrop.addEventListener('click', () => {
+          body.classList.remove('sidebar-open');
+          if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+        });
+      }
+
+      navLinks.forEach((link) => {
+        link.addEventListener('click', () => {
+          if (isMobile()) {
+            body.classList.remove('sidebar-open');
+            if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      });
+
+      // 3. 滚动进度条与 Scroll-spy 高亮
+      const sectionIds = navLinks.map((l) => l.dataset.section);
+      const sectionEls = sectionIds.map((id) => document.getElementById(id)).filter(Boolean);
+
+      function updateScrollUI() {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const pct = Math.min(100, Math.max(0, Math.round((scrollTop / docHeight) * 100)));
+        if (progressFill) progressFill.style.width = pct + '%';
+        if (progressPct) progressPct.textContent = pct + '%';
+
+        if (!sectionEls.length) return;
+        let activeId = sectionIds[0];
+        const threshold = scrollTop + 140;
+        for (const el of sectionEls) {
+          const top = el.getBoundingClientRect().top + scrollTop;
+          if (top <= threshold) activeId = el.id;
+        }
+        if (scrollTop + window.innerHeight >= document.documentElement.scrollHeight - 40) {
+          activeId = sectionIds[sectionIds.length - 1];
+        }
+
+        navLinks.forEach((link) => {
+          const isMatch = link.dataset.section === activeId;
+          link.classList.toggle('is-active', isMatch);
+          if (isMatch) link.setAttribute('aria-current', 'true');
+          else link.removeAttribute('aria-current');
+        });
+      }
+
+      let ticking = false;
+      window.addEventListener('scroll', () => {
+        if (!ticking) {
+          requestAnimationFrame(() => {
+            updateScrollUI();
+            ticking = false;
+          });
+          ticking = true;
+        }
+      }, { passive: true });
+      updateScrollUI();
+
+      // 4. 通用复制工具（来源链接、代码块、Prompt 卡片）
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return;
+          }
+          throw new Error('no clipboard');
+        } catch (_) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+      }
+
+      const copyUrlBtn = document.getElementById('copy-source-url');
+      if (copyUrlBtn && copyUrlBtn.dataset.url) {
+        copyUrlBtn.addEventListener('click', async () => {
+          await copyText(copyUrlBtn.dataset.url);
+          copyUrlBtn.textContent = '已复制';
+          copyUrlBtn.classList.add('is-copied');
+          setTimeout(() => {
+            copyUrlBtn.textContent = '复制链接';
+            copyUrlBtn.classList.remove('is-copied');
+          }, 1600);
+        });
+      }
+
+      document.querySelectorAll('.copy-btn[data-copy-target]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const target = document.getElementById(btn.dataset.copyTarget);
+          if (!target) return;
+          await copyText(target.innerText || target.textContent || '');
+          const orig = btn.textContent;
+          btn.textContent = '已复制';
+          btn.classList.add('is-copied');
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove('is-copied');
+          }, 1600);
+        });
+      });
+
+      // 5. 图片点击放大灯箱
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightbox-img');
+      const lightboxCaption = document.getElementById('lightbox-caption');
+      const lightboxClose = document.getElementById('lightbox-close');
+
+      function openLightbox(img) {
+        if (!lightbox || !lightboxImg) return;
+        lightboxImg.src = img.currentSrc || img.src;
+        lightboxImg.alt = img.alt || '';
+        const fig = img.closest('figure');
+        const cap = fig ? fig.querySelector('figcaption') : null;
+        if (lightboxCaption) lightboxCaption.textContent = cap ? cap.textContent : img.alt || '';
+        lightbox.classList.add('is-open');
+        lightbox.setAttribute('aria-hidden', 'false');
+        body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        if (!lightbox) return;
+        lightbox.classList.remove('is-open');
+        lightbox.setAttribute('aria-hidden', 'true');
+        if (lightboxImg) lightboxImg.src = '';
+        body.style.overflow = '';
+      }
+
+      document.querySelectorAll('.article-figure img').forEach((img) => {
+        img.addEventListener('click', () => openLightbox(img));
+      });
+
+      if (lightbox) {
+        lightbox.addEventListener('click', (e) => {
+          if (e.target === lightbox || e.target === lightboxClose) closeLightbox();
+        });
+      }
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (lightbox && lightbox.classList.contains('is-open')) {
+            closeLightbox();
+          } else if (isMobile() && body.classList.contains('sidebar-open')) {
+            body.classList.remove('sidebar-open');
+            if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
