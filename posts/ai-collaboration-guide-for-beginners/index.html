@@ -5,7 +5,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>零基础 AI 高效协作指南：用对思路，让人与 AI 各展所长</title>
-  <meta name="description" content="写给非开发普通人的通用 AI 协作图解指南：用 8 张概念信息图和 6 组可一键复制的提示词对比卡，讲清人机分工、4 大思维升级、背景交底与规矩分层、红白脸独立挑刺、长任务防跑偏止损及最终协作效果。">
+  <meta name="description" content="写给非开发普通人的通用 AI 协作极简图解指南：6 张手机友好的视觉概念图 + 6 组一键复制对比提示词，讲透人机分工、思维升级、软建议与硬门锁、独立挑刺、止损验收及最终协作效果。">
   <script>
     (() => {
       try {
@@ -38,7 +38,7 @@
       --ok: #266b4e;
       --ok-soft: #e2efe8;
 
-      /* SVG 图解扩展辅助色（仅用于信息图层次区分） */
+      /* SVG 概念图与卡片语义辅助色 */
       --slate: #355873;
       --slate-soft: #e4edf4;
       --warn: #a36518;
@@ -218,7 +218,6 @@
       border-color: var(--line-strong);
     }
 
-    /* 浅色/暗色图标切换：浅色显示月亮（切暗色），暗色显示太阳（切浅色） */
     .icon-sun { display: none; }
     .icon-moon { display: block; }
     @media (prefers-color-scheme: dark) {
@@ -403,7 +402,7 @@
       margin-left: 0;
     }
 
-    /* 收起态与移动端左上角悬浮工具条（展开目录 + 浅/暗切换） */
+    /* 收起态与移动端左上角悬浮工具条 */
     .floating-controls {
       position: fixed;
       top: 14px;
@@ -616,18 +615,18 @@
     }
 
     .article-body p {
-      margin: 0 0 1.28em;
+      margin: 0 0 1.24em;
     }
 
     .article-body ul,
     .article-body ol {
-      margin: 0.4em 0 1.4em;
-      padding-left: 1.5em;
+      margin: 0.4em 0 1.35em;
+      padding-left: 1.45em;
     }
 
     .article-body li {
-      margin-bottom: 0.58em;
-      line-height: 1.76;
+      margin-bottom: 0.52em;
+      line-height: 1.74;
     }
 
     .article-body li strong {
@@ -680,8 +679,8 @@
     }
 
     .article-section {
-      margin-top: 48px;
-      padding-top: 30px;
+      margin-top: 46px;
+      padding-top: 28px;
       border-top: 1px solid var(--line);
     }
 
@@ -690,7 +689,7 @@
       font-size: clamp(22px, 2.8vw, 27px);
       font-weight: 700;
       line-height: 1.34;
-      margin: 0 0 18px;
+      margin: 0 0 16px;
       color: var(--ink);
       display: flex;
       align-items: baseline;
@@ -716,9 +715,9 @@
       font-size: clamp(18.5px, 2.2vw, 21px);
       font-weight: 700;
       line-height: 1.38;
-      margin: 34px 0 14px;
+      margin: 30px 0 12px;
       color: var(--ink);
-      padding-top: 6px;
+      padding-top: 4px;
     }
 
     /* 内联代码 */
@@ -788,6 +787,8 @@
       display: inline-flex;
       align-items: center;
       gap: 4px;
+      flex-shrink: 0;
+      white-space: nowrap;
       border: 1px solid var(--line-strong);
       background: var(--surface);
       color: var(--ink-secondary);
@@ -859,18 +860,7 @@
       color: var(--ink-quiet);
     }
 
-    .bad-tag {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 1px 6px;
-      margin-right: 6px;
-      border-radius: 4px;
-      background: var(--danger-soft);
-      color: var(--danger);
-      vertical-align: 1px;
-    }
-
+    .bad-tag,
     .good-tag {
       display: inline-block;
       font-size: 11px;
@@ -878,9 +868,94 @@
       padding: 1px 6px;
       margin-right: 6px;
       border-radius: 4px;
+      vertical-align: 1px;
+    }
+
+    .bad-tag {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .good-tag {
       background: var(--ok-soft);
       color: var(--ok);
-      vertical-align: 1px;
+    }
+
+    /* 原生响应式对比卡片（手机端单列流畅直读，不硬塞进 SVG） */
+    .shift-grid,
+    .pitfall-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 20px 0 24px;
+    }
+
+    .shift-card,
+    .pitfall-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      font-size: 14.5px;
+      line-height: 1.6;
+    }
+
+    .shift-old {
+      color: var(--ink-quiet);
+      font-size: 13.5px;
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    .shift-new {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .shift-new span {
+      color: var(--ok);
+      margin-right: 4px;
+    }
+
+    .pitfall-title {
+      font-weight: 700;
+      color: var(--danger);
+      margin-bottom: 4px;
+      font-size: 14.5px;
+    }
+
+    .pitfall-fix {
+      color: var(--ink-secondary);
+      font-size: 13.5px;
+    }
+
+    .pitfall-fix strong {
+      color: var(--ok);
+    }
+
+    .obsolete-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 16px 0 24px;
+    }
+
+    .obsolete-item {
+      background: var(--surface-muted);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+    }
+
+    .obsolete-item s {
+      display: block;
+      color: var(--ink-quiet);
+      font-weight: 600;
+      margin-bottom: 2px;
     }
 
     /* 表格 */
@@ -941,32 +1016,27 @@
       border-bottom: none;
     }
 
-    /* 图表卡片与配图/视频容器 */
+    /* 手机优先的紧凑概念 SVG 容器（零横滑、大字清晰） */
     .diagram-card {
-      margin: 24px 0 28px;
+      margin: 0;
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: var(--radius-md);
-      padding: 20px 18px 16px;
-      overflow-x: auto;
+      padding: 16px 14px 14px;
     }
 
     .diagram-card svg {
       display: block;
       margin: 0 auto;
       width: 100%;
-      max-width: 720px;
+      max-width: 480px;
       height: auto;
       font-family: var(--font-sans);
     }
 
     .article-figure,
     .video-figure {
-      margin: 26px 0 30px;
-    }
-
-    .article-figure .diagram-card {
-      margin: 0;
+      margin: 22px 0 26px;
     }
 
     .article-figure img {
@@ -1015,8 +1085,8 @@
 
     /* 页脚 */
     .article-footer {
-      margin-top: 48px;
-      padding-top: 22px;
+      margin-top: 44px;
+      padding-top: 20px;
       border-top: 1px solid var(--line);
       font-size: 13px;
       color: var(--ink-quiet);
@@ -1101,9 +1171,7 @@
       .floating-controls {
         display: inline-flex;
       }
-      .meta-bar {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
+      .meta-bar,
       .word-stats {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
@@ -1111,7 +1179,7 @@
 
     @media (max-width: 600px) {
       .main {
-        padding: 64px 16px 56px;
+        padding: 62px 14px 56px;
       }
       .word-stats {
         padding: 13px 14px;
@@ -1123,11 +1191,13 @@
       .article-standfirst {
         font-size: 16px;
       }
-      .diagram-card {
-        padding: 14px 12px 12px;
+      .shift-grid,
+      .pitfall-grid,
+      .obsolete-list {
+        grid-template-columns: 1fr;
       }
-      .diagram-card svg {
-        min-width: 560px;
+      .diagram-card {
+        padding: 10px 8px;
       }
     }
 
@@ -1248,11 +1318,11 @@
       <nav class="sidebar-nav">
         <ul class="nav-list">
           <li><a class="nav-link is-active" href="#sec-intro" data-section="sec-intro"><span class="nav-num">序</span><span>先看清人机分工</span></a></li>
-          <li><a class="nav-link" href="#sec-1" data-section="sec-1"><span class="nav-num">01</span><span>先扭转 4 个思维误区</span></a></li>
-          <li><a class="nav-link" href="#sec-2" data-section="sec-2"><span class="nav-num">02</span><span>下指令：给目标，先让它反问</span></a></li>
-          <li><a class="nav-link" href="#sec-3" data-section="sec-3"><span class="nav-num">03</span><span>给背景与立规矩：软建议 vs 硬红线</span></a></li>
-          <li><a class="nav-link" href="#sec-4" data-section="sec-4"><span class="nav-num">04</span><span>一个人变小队：找个独立挑刺员</span></a></li>
-          <li><a class="nav-link" href="#sec-5" data-section="sec-5"><span class="nav-num">05</span><span>长任务不跑偏：记笔记、验成品、果断止损</span></a></li>
+          <li><a class="nav-link" href="#sec-1" data-section="sec-1"><span class="nav-num">01</span><span>扭转 4 个思维误区</span></a></li>
+          <li><a class="nav-link" href="#sec-2" data-section="sec-2"><span class="nav-num">02</span><span>下指令：给目标，先反问</span></a></li>
+          <li><a class="nav-link" href="#sec-3" data-section="sec-3"><span class="nav-num">03</span><span>给背景：软建议 vs 硬门锁</span></a></li>
+          <li><a class="nav-link" href="#sec-4" data-section="sec-4"><span class="nav-num">04</span><span>唱红白脸：开空白窗挑刺</span></a></li>
+          <li><a class="nav-link" href="#sec-5" data-section="sec-5"><span class="nav-num">05</span><span>长任务：备忘录、验成品、止损</span></a></li>
           <li>
             <a class="nav-link" href="#sec-6" data-section="sec-6"><span class="nav-num">06</span><span>避坑清单与最终效果</span></a>
             <ul class="nav-sublist">
@@ -1269,16 +1339,16 @@
       <div class="article-wrap">
         <header class="article-header">
           <div class="source-kicker">
-            <span class="badge-accent">图解指南</span>
+            <span class="badge-accent">极简图解</span>
             <span class="badge-cat">通用 AI 协作 · 零基础适用</span>
           </div>
           <h1 class="article-title">零基础 AI 高效协作指南：用对思路，让人与 AI 各展所长</h1>
-          <p class="article-standfirst">AI 不缺聪明，缺的是你会带它干活。这篇图解把一线重度使用者的实战心法，翻译成非开发普通人一看就懂的协作方法与现成模板，帮你避开高频坑、把真正的判断力留给自己。</p>
+          <p class="article-standfirst">AI 不缺聪明，缺的是你会带它干活。这篇图解把一线重度使用者的实战心法，翻译成非开发普通人一看就懂的协作方法与现成模板，帮你少踩坑、把判断力留给自己。</p>
 
           <div class="meta-bar">
             <div class="meta-cell">
               <div class="meta-label">AUDIENCE</div>
-              <div class="meta-value">非开发 · 通用办公与生活</div>
+              <div class="meta-value">非开发 · 职场与生活</div>
             </div>
             <div class="meta-cell">
               <div class="meta-label">DATE</div>
@@ -1286,11 +1356,11 @@
             </div>
             <div class="meta-cell">
               <div class="meta-label">TOPIC</div>
-              <div class="meta-value">人机分工与协作心法</div>
+              <div class="meta-value">人机分工与避坑心法</div>
             </div>
             <div class="meta-cell">
               <div class="meta-label">READING</div>
-              <div class="meta-value">约 12 分钟</div>
+              <div class="meta-value">约 8 分钟</div>
             </div>
           </div>
         </header>
@@ -1299,110 +1369,63 @@
         <section class="word-stats" aria-label="文章字数与阅读统计">
           <div class="stat-item">
             <div class="stat-label">全文汉字</div>
-            <div class="stat-value">4,836 字</div>
-            <div class="stat-sub">正文与提示词约 2,550 字</div>
+            <div class="stat-value">3,287 字</div>
+            <div class="stat-sub">6 张图共仅 421 字</div>
           </div>
           <div class="stat-item">
             <div class="stat-label">预计阅读</div>
-            <div class="stat-value">约 12 分钟</div>
-            <div class="stat-sub">看图即可懂八成</div>
+            <div class="stat-value">约 8 分钟</div>
+            <div class="stat-sub">手机直读，零横滑</div>
           </div>
           <div class="stat-item">
-            <div class="stat-label">核心结构</div>
-            <div class="stat-value is-compact">6 章 · 8 张图</div>
-            <div class="stat-sub">浅色 / 暗色自适应</div>
+            <div class="stat-label">视觉概念图</div>
+            <div class="stat-value is-compact">6 张极简图</div>
+            <div class="stat-sub">3 秒看懂核心原理</div>
           </div>
           <div class="stat-item">
-            <div class="stat-label">实用样例</div>
+            <div class="stat-label">实用模板</div>
             <div class="stat-value is-compact">6 组对比提示词</div>
-            <div class="stat-sub">点击右上角一键复制</div>
+            <div class="stat-sub">右上角一键复制</div>
           </div>
         </section>
 
         <!-- 正文内容 -->
         <article class="article-body">
           <div id="sec-intro" class="lead-in">
-            <p>如今的桌面与工作空间 AI 助手（能读文件夹、连网盘与邮件、自己动手做成品，如 Claude Cowork、飞书或钉钉 AI 助手等），早已不只是聊天框。</p>
-            <p>很多人觉得它“不如自己干快”，根因往往是<strong>把精力耗在了 AI 最擅长的搬砖活上，却把人最擅长的“定方向和拍板”偷懒交给了它</strong>。先看清下面这张分工图：</p>
+            <p>如今的桌面与工作空间 AI 助手（能读文件夹、连网盘与邮件、自己动手做成品，如 Claude Cowork、飞书或钉钉 AI 助手等），早已不只是问答框。</p>
+            <p>很多人觉得它“不如自己干快”，根因是<strong>人把精力耗在了 AI 最擅长的搬砖活上，却把人最擅长的“定方向与拍板”偷懒交给了它</strong>。先看透下面这张分工图：</p>
 
+            <!-- FIG 01：双圆交集人机分工图（极简大字，手机满宽直读） -->
             <figure class="article-figure">
               <div class="diagram-card">
-                <svg viewBox="0 0 720 330" role="img" aria-label="人机分工黄金象限图：人类擅长定方向做取舍，AI擅长读资料出草稿做比对">
-                  <defs>
-                    <marker id="arr-accent-1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    </marker>
-                    <marker id="arr-ok-1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--ok)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    </marker>
-                  </defs>
-                  <rect x="0" y="0" width="720" height="330" rx="10" fill="var(--ground)"/>
-                  <text x="360" y="30" text-anchor="middle" font-size="15.5" font-weight="700" fill="var(--ink)">人机协作的最佳分工：各干各最擅长的事</text>
+                <svg viewBox="0 0 400 228" role="img" aria-label="人机分工交集图：人管方向取舍审美担责，AI管读资料出草稿比对巡检">
+                  <rect x="0" y="0" width="400" height="228" rx="10" fill="var(--ground)"/>
+                  <!-- 左圆：人类 -->
+                  <circle cx="132" cy="116" r="98" fill="var(--accent-soft)" fill-opacity="0.72" stroke="var(--accent)" stroke-width="2"/>
+                  <!-- 右圆：AI -->
+                  <circle cx="268" cy="116" r="98" fill="var(--slate-soft)" fill-opacity="0.72" stroke="var(--slate)" stroke-width="2"/>
+                  <!-- 中间交汇亮胶囊 -->
+                  <rect x="160" y="82" width="80" height="68" rx="14" fill="var(--surface)" stroke="var(--ok)" stroke-width="2"/>
+                  <text x="200" y="104" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ok)">黄金交接</text>
+                  <text x="200" y="124" text-anchor="middle" font-size="12" fill="var(--ink)">定标准 ⇄</text>
+                  <text x="200" y="141" text-anchor="middle" font-size="12" fill="var(--ink)">⇄ 交成品</text>
 
-                  <!-- 左侧：人类主场 -->
-                  <rect x="20" y="50" width="224" height="258" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
-                  <rect x="20" y="50" width="224" height="38" rx="10" fill="var(--accent-soft)"/>
-                  <rect x="20" y="76" width="224" height="12" fill="var(--accent-soft)"/>
-                  <text x="132" y="74" text-anchor="middle" font-size="14" font-weight="700" fill="var(--accent)">人类主场 · 掌舵与拍板</text>
+                  <!-- 左侧标签 -->
+                  <text x="95" y="68" text-anchor="middle" font-size="15.5" font-weight="700" fill="var(--accent)">人 · 掌舵</text>
+                  <text x="95" y="96" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ink)">定目标与底线</text>
+                  <text x="95" y="120" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ink)">权衡与取舍</text>
+                  <text x="95" y="144" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ink)">审美与共情</text>
+                  <text x="95" y="168" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ink)">为结果签字</text>
 
-                  <rect x="34" y="102" width="196" height="40" rx="7" fill="var(--ground)" stroke="var(--line)"/>
-                  <text x="46" y="120" font-size="13" font-weight="700" fill="var(--ink)">1. 定目标与底线</text>
-                  <text x="46" y="135" font-size="11.5" fill="var(--ink-quiet)">为什么做、做到什么算好</text>
-
-                  <rect x="34" y="150" width="196" height="40" rx="7" fill="var(--ground)" stroke="var(--line)"/>
-                  <text x="46" y="168" font-size="13" font-weight="700" fill="var(--ink)">2. 做取舍与判断</text>
-                  <text x="46" y="183" font-size="11.5" fill="var(--ink-quiet)">预算、人情、优先级权衡</text>
-
-                  <rect x="34" y="198" width="196" height="40" rx="7" fill="var(--ground)" stroke="var(--line)"/>
-                  <text x="46" y="216" font-size="13" font-weight="700" fill="var(--ink)">3. 审美与共情力</text>
-                  <text x="46" y="231" font-size="11.5" fill="var(--ink-quiet)">好不好看、对方读了舒不舒服</text>
-
-                  <rect x="34" y="246" width="196" height="40" rx="7" fill="var(--ground)" stroke="var(--line)"/>
-                  <text x="46" y="264" font-size="13" font-weight="700" fill="var(--ink)">4. 为结果担责</text>
-                  <text x="46" y="279" font-size="11.5" fill="var(--ink-quiet)">对外发送与关键签字亲自把关</text>
-
-                  <!-- 中间：黄金交接带 -->
-                  <rect x="266" y="76" width="188" height="206" rx="10" fill="var(--surface)" stroke="var(--line-strong)" stroke-dasharray="5 4"/>
-                  <text x="360" y="102" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">黄金交接带</text>
-
-                  <rect x="294" y="109" width="132" height="22" rx="11" fill="var(--accent-soft)"/>
-                  <text x="360" y="124" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">人给目标 + 标准</text>
-                  <line x1="250" y1="139" x2="466" y2="139" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-accent-1)"/>
-
-                  <rect x="274" y="154" width="172" height="46" rx="8" fill="var(--warn-soft)" stroke="var(--warn)" stroke-opacity="0.4"/>
-                  <text x="360" y="173" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--warn)">双向快速校准</text>
-                  <text x="360" y="191" text-anchor="middle" font-size="11.5" fill="var(--ink-secondary)">AI 反问补盲点 · 图解校准</text>
-
-                  <rect x="294" y="210" width="132" height="22" rx="11" fill="var(--ok-soft)"/>
-                  <text x="360" y="225" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">AI 交成品 + 证据</text>
-                  <line x1="470" y1="240" x2="254" y2="240" stroke="var(--ok)" stroke-width="2" marker-end="url(#arr-ok-1)"/>
-
-                  <text x="360" y="264" text-anchor="middle" font-size="11.5" fill="var(--ink-quiet)">人少搬砖 · AI 少瞎猜</text>
-
-                  <!-- 右侧：AI 主场 -->
-                  <rect x="476" y="50" width="224" height="258" rx="10" fill="var(--surface)" stroke="var(--slate)" stroke-width="1.5"/>
-                  <rect x="476" y="50" width="224" height="38" rx="10" fill="var(--slate-soft)"/>
-                  <rect x="476" y="76" width="224" height="12" fill="var(--slate-soft)"/>
-                  <text x="588" y="74" text-anchor="middle" font-size="14" font-weight="700" fill="var(--slate)">AI 助手主场 · 探索与执行</text>
-
-                  <rect x="490" y="102" width="196" height="40" rx="7" fill="var(--ground)" stroke="var(--line)"/>
-                  <text x="502" y="120" font-size="13" font-weight="700" fill="var(--ink)">1. 吞海量原始资料</text>
-                  <text x="502" y="135" font-size="11.5" fill="var(--ink-quiet)">读文件夹、翻记录、提炼要点</text>
-
-                  <rect x="490" y="150" width="196" height="40" rx="7" fill="var(--ground)" stroke="var(--line)"/>
-                  <text x="502" y="168" font-size="13" font-weight="700" fill="var(--ink)">2. 秒出多版初稿</text>
-                  <text x="502" y="183" font-size="11.5" fill="var(--ink-quiet)">一次给 3 套方案供你挑</text>
-
-                  <rect x="490" y="198" width="196" height="40" rx="7" fill="var(--ground)" stroke="var(--line)"/>
-                  <text x="502" y="216" font-size="13" font-weight="700" fill="var(--ink)">3. 跨文件查漏比对</text>
-                  <text x="502" y="231" font-size="11.5" fill="var(--ink-quiet)">对数据、核格式、查前后矛盾</text>
-
-                  <rect x="490" y="246" width="196" height="40" rx="7" fill="var(--ground)" stroke="var(--line)"/>
-                  <text x="502" y="264" font-size="13" font-weight="700" fill="var(--ink)">4. 扛住枯燥重复活</text>
-                  <text x="502" y="279" font-size="11.5" fill="var(--ink-quiet)">定期汇总、整理归档、巡检提醒</text>
+                  <!-- 右侧标签 -->
+                  <text x="305" y="68" text-anchor="middle" font-size="15.5" font-weight="700" fill="var(--slate)">AI · 执行</text>
+                  <text x="305" y="96" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ink)">读海量资料</text>
+                  <text x="305" y="120" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ink)">秒出多版草稿</text>
+                  <text x="305" y="144" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ink)">跨文件查漏</text>
+                  <text x="305" y="168" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ink)">重复整理巡检</text>
                 </svg>
               </div>
-              <figcaption><span class="fig-tag">FIG 01</span>人机分工象限：别抢 AI 的搬砖活，也别把人类的拍板权外包出去</figcaption>
+              <figcaption><span class="fig-tag">FIG 01</span>各干各最擅长的事：人少搬砖，AI 少瞎猜</figcaption>
             </figure>
           </div>
 
@@ -1412,62 +1435,29 @@
               <span class="section-num-badge">01</span>
               <span>先扭转 4 个思维误区</span>
             </h2>
-            <p>用顺 AI 的第一步不是背咒语，而是换思路：把它当成<strong>学识广、精力足，但今天第一天入职的新搭档</strong>——它懂常识，却不了解你的习惯与手头资料。</p>
+            <p>用顺 AI 不是靠背“神奇咒语”，而是把它当成<strong>学识广、精力足，但今天刚入职的新搭档</strong>——懂常识，却不了解你的习惯与手头资料。先换掉下面 4 个旧习惯：</p>
 
-            <figure class="article-figure">
-              <div class="diagram-card">
-                <svg viewBox="0 0 720 356" role="img" aria-label="四个核心思维转变对照图">
-                  <defs>
-                    <marker id="arr-2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    </marker>
-                  </defs>
-                  <rect x="0" y="0" width="720" height="356" rx="10" fill="var(--ground)"/>
-                  <text x="174" y="28" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink-quiet)">旧习惯（总觉得 AI 笨）</text>
-                  <text x="546" y="28" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ok)">新思路（效率翻倍）</text>
-
-                  <!-- 行 1 -->
-                  <rect x="20" y="42" width="308" height="64" rx="8" fill="var(--surface-muted)" stroke="var(--line)"/>
-                  <text x="36" y="65" font-size="13.5" font-weight="700" fill="var(--ink-secondary)">1. 把 AI 当搜索框 / 问答机</text>
-                  <text x="36" y="88" font-size="12" fill="var(--ink-quiet)">只敢问碎问题，拿到文字后自己复制粘贴拼凑</text>
-                  <line x1="336" y1="74" x2="380" y2="74" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-2)"/>
-                  <rect x="392" y="42" width="308" height="64" rx="8" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.4"/>
-                  <text x="408" y="65" font-size="13.5" font-weight="700" fill="var(--ok)">交办完整任务，放大委托量级</text>
-                  <text x="408" y="88" font-size="12" fill="var(--ink-secondary)">直接让它读全套资料、归类汇总并输出完整成品</text>
-
-                  <!-- 行 2 -->
-                  <rect x="20" y="118" width="308" height="64" rx="8" fill="var(--surface-muted)" stroke="var(--line)"/>
-                  <text x="36" y="141" font-size="13.5" font-weight="700" fill="var(--ink-secondary)">2. 手把手教每一步操作</text>
-                  <text x="36" y="164" font-size="12" fill="var(--ink-quiet)">“先开表 A 再抄第 3 列…”锁死了更优解法</text>
-                  <line x1="336" y1="150" x2="380" y2="150" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-2)"/>
-                  <rect x="392" y="118" width="308" height="64" rx="8" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.4"/>
-                  <text x="408" y="141" font-size="13.5" font-weight="700" fill="var(--ok)">只说清目标、红线与验收标准</text>
-                  <text x="408" y="164" font-size="12" fill="var(--ink-secondary)">讲清要什么结果、不能碰什么，中间路径留给它</text>
-
-                  <!-- 行 3 -->
-                  <rect x="20" y="194" width="308" height="64" rx="8" fill="var(--surface-muted)" stroke="var(--line)"/>
-                  <text x="36" y="217" font-size="13.5" font-weight="700" fill="var(--ink-secondary)">3. 闷头憋完万字长计划再开工</text>
-                  <text x="36" y="240" font-size="12" fill="var(--ink-quiet)">让 AI 憋极长方案，读不动且落地全是错</text>
-                  <line x1="336" y1="226" x2="380" y2="226" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-2)"/>
-                  <rect x="392" y="194" width="308" height="64" rx="8" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.4"/>
-                  <text x="408" y="217" font-size="13.5" font-weight="700" fill="var(--ok)">先聊透分叉，再边做边看边调</text>
-                  <text x="408" y="240" font-size="12" fill="var(--ink-secondary)">很多细节试跑才冒头，小步快看比静态长计划稳得多</text>
-
-                  <!-- 行 4 -->
-                  <rect x="20" y="270" width="308" height="64" rx="8" fill="var(--surface-muted)" stroke="var(--line)"/>
-                  <text x="36" y="293" font-size="13.5" font-weight="700" fill="var(--ink-secondary)">4. 靠肉眼硬啃密密麻麻纯文字</text>
-                  <text x="36" y="316" font-size="12" fill="var(--ink-quiet)">方案超过两屏就看花眼，漏掉关键数字与漏洞</text>
-                  <line x1="336" y1="302" x2="380" y2="302" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-2)"/>
-                  <rect x="392" y="270" width="308" height="64" rx="8" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.4"/>
-                  <text x="408" y="293" font-size="13.5" font-weight="700" fill="var(--ok)">让它做成图解或一页对比表</text>
-                  <text x="408" y="316" font-size="12" fill="var(--ink-secondary)">复杂信息视觉化、多方案并排看，一眼拍板不费神</text>
-                </svg>
+            <div class="shift-grid">
+              <div class="shift-card">
+                <div class="shift-old">旧：当搜索框一问一答，自己粘贴拼凑</div>
+                <div class="shift-new"><span>→</span>交办完整任务，整套资料丢给它出成品</div>
               </div>
-              <figcaption><span class="fig-tag">FIG 02</span>四个最值钱的思维切换：从“指手画脚的操作员”升级为“定标准的带队者”</figcaption>
-            </figure>
+              <div class="shift-card">
+                <div class="shift-old">旧：手把手写“第一步…第二步…”锁死巧法</div>
+                <div class="shift-new"><span>→</span>只说清目标、红线与标准，做法留给它</div>
+              </div>
+              <div class="shift-card">
+                <div class="shift-old">旧：闷头憋完万字静态计划，读不动还落空</div>
+                <div class="shift-new"><span>→</span>先对齐关键分叉，再边做边看边调</div>
+              </div>
+              <div class="shift-card">
+                <div class="shift-old">旧：靠肉眼硬啃密密麻麻纯文字找漏</div>
+                <div class="shift-new"><span>→</span>让它做成一页图解或并排对比表来拍板</div>
+              </div>
+            </div>
 
             <blockquote class="callout-quote">
-              <p><strong>别因旧印象缩水需求。</strong>新一代助手不怕事大，只怕标准糊。与其让它“改一句邮件”，不如丢给它整套沟通记录，让它梳理承诺、抓争议点再起草回复。</p>
+              <p><strong>别因旧印象缩水需求。</strong>新一代助手不怕事大，只怕标准糊。与其让它“润色一句邮件”，不如把整个客户沟通文件夹给它，梳理历史承诺再起草回复。</p>
             </blockquote>
           </section>
 
@@ -1475,111 +1465,80 @@
           <section id="sec-2" class="article-section">
             <h2 class="section-heading">
               <span class="section-num-badge">02</span>
-              <span>下指令的关键：给目标、定标准，先让它反问你</span>
+              <span>下指令：给目标定标准，先让它反问你</span>
             </h2>
-            <p>新手提需求常走两头：太模糊像许愿，AI 只能胡编；写满每一步像当保姆，既累又锁死巧法。好指令落在<strong>黄金区：说清目标、红线与验收标准</strong>。遇到大任务，动手前务必多加一句——<strong>“先别急着干，把关键分叉问清我”</strong>。</p>
+            <p>好指令要避开“太模糊”和“当保姆”两头，瞄准中间黄金区；遇到稍大的任务，动手前多加一句<strong>“先别急着干，把关键分叉问清我”</strong>，3 分钟对齐就能省去 3 小时返工。</p>
 
+            <!-- FIG 02：滑尺 + 反问四步环 -->
             <figure class="article-figure">
               <div class="diagram-card">
-                <svg viewBox="0 0 720 342" role="img" aria-label="好指令的黄金区间与先反向访谈再动工的闭环流程图">
+                <svg viewBox="0 0 400 256" role="img" aria-label="好指令滑尺与大任务反向访谈四步闭环">
                   <defs>
-                    <marker id="arr-3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--slate)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <marker id="arr-s2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--slate)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </marker>
                   </defs>
-                  <rect x="0" y="0" width="720" height="342" rx="10" fill="var(--ground)"/>
+                  <rect x="0" y="0" width="400" height="256" rx="10" fill="var(--ground)"/>
 
-                  <!-- 上半部：黄金区间刻度 -->
-                  <text x="24" y="30" font-size="13.5" font-weight="700" fill="var(--ink)">① 怎么写需求：避开两头，瞄准中间黄金区</text>
+                  <!-- 上半部：真实滑尺刻度 -->
+                  <text x="200" y="28" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">① 指令落在中间“黄金区”</text>
+                  <rect x="28" y="48" width="100" height="14" rx="7" fill="var(--danger-soft)" stroke="var(--danger)" stroke-opacity="0.5"/>
+                  <rect x="132" y="44" width="136" height="22" rx="11" fill="var(--ok)" />
+                  <rect x="272" y="48" width="100" height="14" rx="7" fill="var(--warn-soft)" stroke="var(--warn)" stroke-opacity="0.5"/>
+                  <text x="200" y="60" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">目标 + 红线 + 样例</text>
+                  <text x="78" y="84" text-anchor="middle" font-size="13" font-weight="600" fill="var(--danger)">太模糊·靠猜</text>
+                  <text x="200" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ok)">放手让它做</text>
+                  <text x="322" y="84" text-anchor="middle" font-size="13" font-weight="600" fill="var(--warn)">太死板·累人</text>
 
-                  <rect x="24" y="46" width="206" height="92" rx="8" fill="var(--danger-soft)" stroke="var(--danger)" stroke-opacity="0.45"/>
-                  <text x="127" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="var(--danger)">太模糊 · 像许愿</text>
-                  <text x="127" y="92" text-anchor="middle" font-size="11.5" fill="var(--ink-secondary)">“帮我整理下客户反馈”</text>
-                  <text x="127" y="114" text-anchor="middle" font-size="11.5" fill="var(--ink-quiet)">结果：AI 靠猜，假大空</text>
+                  <line x1="24" y1="106" x2="376" y2="106" stroke="var(--line)" stroke-dasharray="4 4"/>
 
-                  <rect x="248" y="42" width="224" height="100" rx="10" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="2"/>
-                  <text x="360" y="67" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ok)">黄金区 · 目标 + 约束 + 标准</text>
-                  <text x="360" y="89" text-anchor="middle" font-size="12" fill="var(--ink)">要什么成品 + 不能碰什么</text>
-                  <text x="360" y="109" text-anchor="middle" font-size="12" fill="var(--ink)">+ 最好给 1~2 个具体样例</text>
-                  <text x="360" y="129" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ok)">做法留给 AI 自己想</text>
+                  <!-- 下半部：大任务反向访谈 2x2 闭环 -->
+                  <text x="200" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">② 大任务先“反向访谈”再动工</text>
 
-                  <rect x="490" y="46" width="206" height="92" rx="8" fill="var(--warn-soft)" stroke="var(--warn)" stroke-opacity="0.45"/>
-                  <text x="593" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="var(--warn)">太死板 · 当保姆</text>
-                  <text x="593" y="92" text-anchor="middle" font-size="11.5" fill="var(--ink-secondary)">“第一步…第二步…逐行抄”</text>
-                  <text x="593" y="114" text-anchor="middle" font-size="11.5" fill="var(--ink-quiet)">结果：写得累，还错失巧法</text>
+                  <rect x="24" y="148" width="152" height="40" rx="8" fill="var(--surface)" stroke="var(--line-strong)"/>
+                  <text x="100" y="173" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">1. 喂原始资料</text>
+                  <line x1="180" y1="168" x2="216" y2="168" stroke="var(--slate)" stroke-width="2" marker-end="url(#arr-s2)"/>
 
-                  <!-- 分隔线 -->
-                  <line x1="24" y1="164" x2="696" y2="164" stroke="var(--line)" stroke-dasharray="4 4"/>
+                  <rect x="224" y="148" width="152" height="40" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
+                  <text x="300" y="173" text-anchor="middle" font-size="14" font-weight="700" fill="var(--accent)">2. AI 反问+扫盲</text>
 
-                  <!-- 下半部：大任务反向访谈四步 -->
-                  <text x="24" y="192" font-size="13.5" font-weight="700" fill="var(--ink)">② 大任务启动必杀技：先让 AI 访谈你，扫清隐藏盲点</text>
+                  <line x1="300" y1="190" x2="300" y2="202" stroke="var(--slate)" stroke-width="2" marker-end="url(#arr-s2)"/>
 
-                  <rect x="24" y="210" width="146" height="106" rx="8" fill="var(--surface)" stroke="var(--line-strong)"/>
-                  <circle cx="46" cy="232" r="11" fill="var(--slate-soft)"/>
-                  <text x="46" y="236" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--slate)">1</text>
-                  <text x="64" y="236" font-size="13" font-weight="700" fill="var(--ink)">先喂原始材料</text>
-                  <text x="36" y="260" font-size="11.5" fill="var(--ink-secondary)">把相关文档、表格、</text>
-                  <text x="36" y="278" font-size="11.5" fill="var(--ink-secondary)">聊天记录先让它读完</text>
-                  <text x="36" y="300" font-size="11" fill="var(--ink-quiet)">别让它凭空脑补</text>
+                  <rect x="224" y="206" width="152" height="36" rx="8" fill="var(--surface)" stroke="var(--line-strong)"/>
+                  <text x="300" y="229" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">3. 人秒选拍板</text>
+                  <line x1="220" y1="224" x2="184" y2="224" stroke="var(--slate)" stroke-width="2" marker-end="url(#arr-s2)"/>
 
-                  <line x1="172" y1="263" x2="195" y2="263" stroke="var(--slate)" stroke-width="1.8" marker-end="url(#arr-3)"/>
-
-                  <rect x="199" y="210" width="146" height="106" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
-                  <circle cx="221" cy="232" r="11" fill="var(--accent-soft)"/>
-                  <text x="221" y="236" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">2</text>
-                  <text x="239" y="236" font-size="13" font-weight="700" fill="var(--accent)">让它挑分叉提问</text>
-                  <text x="211" y="260" font-size="11.5" fill="var(--ink-secondary)">只问“答错会改方案”</text>
-                  <text x="211" y="278" font-size="11.5" fill="var(--ink-secondary)">的关键选择题，并附</text>
-                  <text x="211" y="296" font-size="11.5" fill="var(--ink-secondary)">上它的推荐猜测</text>
-
-                  <line x1="347" y1="263" x2="370" y2="263" stroke="var(--slate)" stroke-width="1.8" marker-end="url(#arr-3)"/>
-
-                  <rect x="374" y="210" width="146" height="106" rx="8" fill="var(--surface)" stroke="var(--line-strong)"/>
-                  <circle cx="394" cy="232" r="11" fill="var(--slate-soft)"/>
-                  <text x="394" y="236" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--slate)">3</text>
-                  <text x="411" y="236" font-size="12.5" font-weight="700" fill="var(--ink)">补一次盲点排查</text>
-                  <text x="386" y="260" font-size="11.5" fill="var(--ink-secondary)">如果不熟这个领域，</text>
-                  <text x="386" y="278" font-size="11.5" fill="var(--ink-secondary)">让它提醒“你没想到</text>
-                  <text x="386" y="296" font-size="11.5" fill="var(--ink-secondary)">但常踩雷的风险”</text>
-
-                  <line x1="522" y1="263" x2="545" y2="263" stroke="var(--slate)" stroke-width="1.8" marker-end="url(#arr-3)"/>
-
-                  <rect x="549" y="210" width="147" height="106" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.5"/>
-                  <circle cx="569" cy="232" r="11" fill="var(--surface)"/>
-                  <text x="569" y="236" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ok)">4</text>
-                  <text x="586" y="236" font-size="12.5" font-weight="700" fill="var(--ok)">人秒选 → 再动工</text>
-                  <text x="561" y="260" font-size="11.5" fill="var(--ink)">你只需回复选项编号</text>
-                  <text x="561" y="278" font-size="11.5" fill="var(--ink)">共识对齐后再开干，</text>
-                  <text x="561" y="296" font-size="11.5" font-weight="600" fill="var(--ok)">返工率直降八成</text>
+                  <rect x="24" y="206" width="152" height="36" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.6"/>
+                  <text x="100" y="229" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ok)">4. 对齐再动工</text>
                 </svg>
               </div>
-              <figcaption><span class="fig-tag">FIG 03</span>把时间花在动工前的 3 分钟对齐上，远胜过写完后返工 3 小时</figcaption>
+              <figcaption><span class="fig-tag">FIG 02</span>给清边界与具体样例，不熟的领域先让 AI 替你挑出盲点</figcaption>
             </figure>
 
             <div class="prompt-card">
               <div class="snippet-bar">
-                <span class="snippet-title">样例 1 · 职场场景：目标交办（跨文档整理客户反馈）</span>
+                <span class="snippet-title">样例 1 · 职场：目标交办 + 边界样例（防同向理解偏）</span>
                 <div class="snippet-actions">
-                  <button class="copy-btn" type="button" data-copy-target="prompt-1">复制推荐提示词</button>
+                  <button class="copy-btn" type="button" data-copy-target="prompt-1">复制提示词</button>
                 </div>
               </div>
-              <div class="bad-prompt"><span class="bad-tag">踩坑问法</span>帮我把文件夹里的客户反馈整理一下，先按日期排好，再每条总结一句话写进文档。</div>
-              <p id="prompt-1" class="prompt-text"><span class="good-tag">推荐提示词</span>请读“Q4客户访谈”文件夹里全部记录，整理一份管理层摘要。
+              <div class="bad-prompt"><span class="bad-tag">踩坑</span>把文件夹里的客户反馈按日期排好，每条总结一句话。</div>
+              <p id="prompt-1" class="prompt-text"><span class="good-tag">推荐</span>请读“Q4客户访谈”文件夹里全部记录，整理一页管理层决策摘要。
 目标：找出最影响续约的前 5 个痛点。
-标准：每条必须附 2 条原话和客户名，严禁编造；区分“可立刻改”与“需跨部门协同”（例：“导出太慢”归前者，“缺发票审批流”归后者）。
-归类方式由你定，输出一页对比表，并补出我们可能忽略的风险。</p>
+标准：每条附 2 条原话和客户名，严禁编造；区分“可立刻改”与“需跨部门协同”（例：“导出太慢”归前者，“缺发票审批流”归后者）。
+归类方式由你定，最后补出我们可能忽略的风险。</p>
             </div>
 
             <div class="prompt-card">
               <div class="snippet-bar">
-                <span class="snippet-title">样例 2 · 生活场景：先反向访谈再动工（规划带长辈出游）</span>
+                <span class="snippet-title">样例 2 · 生活：动工前先让 AI 反问（带长辈出游）</span>
                 <div class="snippet-actions">
-                  <button class="copy-btn" type="button" data-copy-target="prompt-2">复制推荐提示词</button>
+                  <button class="copy-btn" type="button" data-copy-target="prompt-2">复制提示词</button>
                 </div>
               </div>
-              <div class="bad-prompt"><span class="bad-tag">踩坑问法</span>帮我做一份 5 天成都旅游攻略，要好玩又省钱。</div>
-              <p id="prompt-2" class="prompt-text"><span class="good-tag">推荐提示词</span>下个月带 65 岁父母去成都玩 5 天，总预算 8000 元内。
-先别出行程。请先就“会明显改变方案”的 4~5 个分叉向我提问（步行强度、忌口、住宿等），并附默认建议；再做一次盲点提醒，指出带长辈常踩的 2 个坑。等我答完再动工。</p>
+              <div class="bad-prompt"><span class="bad-tag">踩坑</span>帮我做一份 5 天成都旅游攻略，要好玩又省钱。</div>
+              <p id="prompt-2" class="prompt-text"><span class="good-tag">推荐</span>下个月带 65 岁父母去成都玩 5 天，总预算 8000 元内。
+先别出行程。请就“会明显改变安排”的 4 个关键问题向我提问（步行强度、忌口、住宿等）并附默认建议；再做一次盲点提醒，指出带长辈常踩的 2 个坑。等我答完再动工。</p>
             </div>
           </section>
 
@@ -1587,75 +1546,68 @@
           <section id="sec-3" class="article-section">
             <h2 class="section-heading">
               <span class="section-num-badge">03</span>
-              <span>给足背景与立好规矩：软建议靠嘴说，硬红线靠锁门</span>
+              <span>给足背景与立规矩：软建议靠说，硬红线靠锁</span>
             </h2>
-            <p>AI 做错时，多半是因为<strong>没看到你脑子里的背景</strong>。先反问自己：<em>“换作是我，需要看到哪些资料和原则才能做对？”</em>同时把规矩分层——<strong>嘴上反复叮嘱会走神，真正零例外的红线必须靠系统权限锁死</strong>。</p>
+            <p>AI 做错时，多半是因为<strong>没看到你脑子里的背景</strong>。把文件夹、网盘、日程连给它少当搬砖工，同时一定要把“软建议”和“硬门锁”彻底分开：</p>
 
+            <!-- FIG 03：软建议 vs 硬门锁（带真实锁头图形隐喻） -->
             <figure class="article-figure">
               <div class="diagram-card">
-                <svg viewBox="0 0 720 364" role="img" aria-label="给 AI 交底与立规矩的三层护栏图：随身背景卡、一键流程包、软建议与硬红线">
-                  <rect x="0" y="0" width="720" height="364" rx="10" fill="var(--ground)"/>
-                  <text x="360" y="28" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">让 AI 真正懂你又不越界：三层交底与护栏</text>
+                <svg viewBox="0 0 400 236" role="img" aria-label="软建议与硬门锁对比图：文风偏好写进背景卡，发信删文件必须系统锁死">
+                  <rect x="0" y="0" width="400" height="236" rx="10" fill="var(--ground)"/>
 
-                  <!-- 第一层：底层 随身背景卡 -->
-                  <rect x="24" y="46" width="672" height="90" rx="10" fill="var(--surface)" stroke="var(--slate)" stroke-width="1.4"/>
-                  <rect x="24" y="46" width="136" height="90" rx="10" fill="var(--slate-soft)"/>
-                  <rect x="148" y="46" width="12" height="90" fill="var(--slate-soft)"/>
-                  <text x="92" y="84" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--slate)">第 1 层 · 常驻</text>
-                  <text x="92" y="106" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">随身背景卡</text>
+                  <!-- 左卡：软建议（对话气泡图标） -->
+                  <rect x="18" y="18" width="174" height="162" rx="10" fill="var(--surface)" stroke="var(--slate)" stroke-width="1.6"/>
+                  <rect x="18" y="18" width="174" height="36" rx="10" fill="var(--slate-soft)"/>
+                  <rect x="18" y="42" width="174" height="12" fill="var(--slate-soft)"/>
+                  <text x="105" y="42" text-anchor="middle" font-size="15" font-weight="700" fill="var(--slate)">软建议 · 靠交代</text>
+                  <!-- 极简便签图标 -->
+                  <rect x="87" y="66" width="36" height="30" rx="5" fill="var(--slate-soft)" stroke="var(--slate)" stroke-width="1.6"/>
+                  <line x1="95" y1="76" x2="115" y2="76" stroke="var(--slate)" stroke-width="1.8" stroke-linecap="round"/>
+                  <line x1="95" y1="84" x2="110" y2="84" stroke="var(--slate)" stroke-width="1.8" stroke-linecap="round"/>
+                  <text x="105" y="118" text-anchor="middle" font-size="13.5" font-weight="600" fill="var(--ink)">背景卡 ≤ 1 页纸</text>
+                  <text x="105" y="142" text-anchor="middle" font-size="13" fill="var(--ink-secondary)">文风偏好 · 模板包</text>
+                  <text x="105" y="164" text-anchor="middle" font-size="12.5" fill="var(--ink-quiet)">允许例外，偶尔会忘</text>
 
-                  <text x="176" y="72" font-size="13.5" font-weight="700" fill="var(--ink)">只写“资料里读不出的事”，严格控制在 1 页纸以内</text>
-                  <text x="176" y="96" font-size="12" fill="var(--ink-secondary)">• 你的角色、语气审美与工作原则（例如“结论先行、拒绝官话”）</text>
-                  <text x="176" y="118" font-size="12" fill="var(--ink-secondary)">• 明确哪些事不用过度担心、哪些才是真红线（不写清底线，AI 反而畏手畏脚）</text>
+                  <!-- 右卡：硬门锁（真实锁头图标） -->
+                  <rect x="208" y="18" width="174" height="162" rx="10" fill="var(--surface)" stroke="var(--danger)" stroke-width="1.8"/>
+                  <rect x="208" y="18" width="174" height="36" rx="10" fill="var(--danger-soft)"/>
+                  <rect x="208" y="42" width="174" height="12" fill="var(--danger-soft)"/>
+                  <text x="295" y="42" text-anchor="middle" font-size="15" font-weight="700" fill="var(--danger)">硬红线 · 靠锁门</text>
+                  <!-- 锁头图标 -->
+                  <path d="M286 77v-5a9 9 0 0 1 18 0v5" fill="none" stroke="var(--danger)" stroke-width="2.2" stroke-linecap="round"/>
+                  <rect x="281" y="77" width="28" height="21" rx="4" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="1.8"/>
+                  <circle cx="295" cy="87" r="2.6" fill="var(--danger)"/>
+                  <text x="295" y="118" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">发信 · 删档 · 改底表</text>
+                  <text x="295" y="142" text-anchor="middle" font-size="13" font-weight="600" fill="var(--danger)">只读权限 · 弹窗确认</text>
+                  <text x="295" y="164" text-anchor="middle" font-size="12.5" fill="var(--ink-quiet)">零例外，不靠口头叮嘱</text>
 
-                  <!-- 第二层：中层 一键流程包 + 连工具 -->
-                  <rect x="24" y="148" width="672" height="84" rx="10" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.4"/>
-                  <rect x="24" y="148" width="136" height="84" rx="10" fill="var(--ok-soft)"/>
-                  <rect x="148" y="148" width="12" height="84" fill="var(--ok-soft)"/>
-                  <text x="92" y="184" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ok)">第 2 层 · 按需</text>
-                  <text x="92" y="206" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">流程包 + 连工具</text>
-
-                  <text x="176" y="174" font-size="13.5" font-weight="700" fill="var(--ink)">高频套路存成“模板包”，常用工具直接接给它</text>
-                  <text x="176" y="198" font-size="12" fill="var(--ink-secondary)">• 周报、纪要、活动复盘存成专属模板，平时不占记忆，用到再打开</text>
-                  <text x="176" y="219" font-size="12" fill="var(--ink-secondary)">• 把文件夹、网盘、日程或表格连给助手，让它直接看一手信息，别自己搬砖</text>
-
-                  <!-- 第三层：顶层 软建议 vs 硬红线 -->
-                  <rect x="24" y="246" width="328" height="100" rx="10" fill="var(--surface)" stroke="var(--warn)" stroke-width="1.4"/>
-                  <rect x="24" y="246" width="328" height="30" rx="10" fill="var(--warn-soft)"/>
-                  <rect x="24" y="266" width="328" height="10" fill="var(--warn-soft)"/>
-                  <text x="188" y="266" text-anchor="middle" font-size="13" font-weight="700" fill="var(--warn)">软建议（靠文字交代，偶尔会走神）</text>
-                  <text x="40" y="298" font-size="12" fill="var(--ink-secondary)">• 适用：文风偏好、排版习惯、常规建议</text>
-                  <text x="40" y="320" font-size="12" fill="var(--ink-secondary)">• 特点：允许有例外，说错了改起来不疼</text>
-
-                  <rect x="368" y="246" width="328" height="100" rx="10" fill="var(--surface)" stroke="var(--danger)" stroke-width="1.6"/>
-                  <rect x="368" y="246" width="328" height="30" rx="10" fill="var(--danger-soft)"/>
-                  <rect x="368" y="266" width="328" height="10" fill="var(--danger-soft)"/>
-                  <text x="532" y="266" text-anchor="middle" font-size="13" font-weight="700" fill="var(--danger)">硬红线（靠系统锁死，绝不靠口头叮嘱）</text>
-                  <text x="384" y="298" font-size="12" fill="var(--ink)">• 适用：群发邮件、删文件、改财务底表、泄隐私</text>
-                  <text x="384" y="320" font-size="12" fill="var(--danger)" font-weight="600">• 做法：开只读权限 / 必须弹窗人工确认 / 先存副本</text>
+                  <!-- 底部提醒条 -->
+                  <rect x="18" y="192" width="364" height="30" rx="7" fill="var(--ok-soft)"/>
+                  <text x="200" y="212" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ok)">写清真底线，AI 才不会因过度保守而束手束脚</text>
                 </svg>
               </div>
-              <figcaption><span class="fig-tag">FIG 04</span>背景卡贵精不贵长；涉及删改底稿、对外发信等零例外底线，只要口头漏过一次，就该立刻升为系统硬限制</figcaption>
+              <figcaption><span class="fig-tag">FIG 03</span>零例外底线漏过一次就升为硬权限；常规套路存进模板包用时再翻</figcaption>
             </figure>
 
             <ul>
-              <li><strong>硬红线怎么落地</strong>：在助手授权设置里把敏感目录设为<strong>仅查看</strong>、对外发信与删文件设为<strong>每次弹窗确认</strong>；若当前软件无精细权限，就只喂副本目录、绝不绑发信权限，高危流程禁自动触发。</li>
-              <li><strong>定期断舍离、插件按需开</strong>：背景卡（常叫项目指令/空间设定）和模板包（快捷模板/技能卡）每两月清理一次过时条款，不用的外接工具先关掉，上下文越干净越准。</li>
+              <li><strong>硬权限怎么落</strong>：在软件授权里把敏感目录设为<strong>仅查看</strong>、对外发信与删文件设为<strong>弹窗确认</strong>；若当前工具无精细开关，就只喂副本目录、绝不绑发信权限。</li>
+              <li><strong>保持干净</strong>：背景卡（常叫项目指令/空间设定）和模板包（快捷模板/技能卡）每两月清理一次旧条款，不用的插件暂时关掉。</li>
             </ul>
 
             <div class="prompt-card">
               <div class="snippet-bar">
-                <span class="snippet-title">样例 3 · 职场通用：建立你的“一页纸随身背景卡”</span>
+                <span class="snippet-title">样例 3 · 职场：建立一页纸《个人协作背景卡》</span>
                 <div class="snippet-actions">
-                  <button class="copy-btn" type="button" data-copy-target="prompt-3">复制推荐提示词</button>
+                  <button class="copy-btn" type="button" data-copy-target="prompt-3">复制提示词</button>
                 </div>
               </div>
-              <div class="bad-prompt"><span class="bad-tag">踩坑问法</span>（每次开新对话都重新解释一遍自己是谁，或者把 20 页公司制度整篇粘进去）</div>
-              <p id="prompt-3" class="prompt-text"><span class="good-tag">推荐提示词</span>请读我放进来的 3 篇优秀周报和 2 封邮件，帮我起草一份不超过 1 页纸的《个人协作背景卡》，存为工作区说明，以后每次先读：
+              <div class="bad-prompt"><span class="bad-tag">踩坑</span>每次开窗重新自我介绍，或把 20 页公司制度整篇粘进去。</div>
+              <p id="prompt-3" class="prompt-text"><span class="good-tag">推荐</span>请读这 3 篇优秀周报和 2 封邮件，起草一页以内的《个人协作背景卡》存为工作区说明：
 1. 由你从范文提炼：我的文风偏好、禁用套话与结论结构；
 2. 由我补充并原样写入：
-   - 团队边界：[例如：内部草稿你可放手改；对外邮件和原表已在软件中锁死权限，仅存草稿/副本]
-   - 常用资料入口：[例如：项目资料在“Q4客户”文件夹]
+   - 权限与边界：[例：内部草稿可放手改；原表与对外发信已在软件锁死，只存副本/草稿]
+   - 常用资料入口：[例：项目资料在“Q4客户”文件夹]
 别写通用常识，别介绍公司历史。</p>
             </div>
           </section>
@@ -1664,88 +1616,62 @@
           <section id="sec-4" class="article-section">
             <h2 class="section-heading">
               <span class="section-num-badge">04</span>
-              <span>一个人变一支小队：换个空白窗口当“独立挑刺员”</span>
+              <span>一个人变小队：换空白窗口当“独立挑刺员”</span>
             </h2>
-            <p>在原对话里让 AI 检查刚写的方案，它往往带着护短滤镜只夸不批。真正有效的是<strong>唱红白脸做隔离</strong>：主窗口当“总管”推进，出成品后<strong>新开空白窗口当“挑刺员”</strong>，只给成品与原始依据，专门找硬伤。</p>
+            <p>同一个窗口刚写完方案再自查，天然带着“护短滤镜”。重要稿件一定要<strong>唱红白脸做隔离</strong>：主窗口当总管统筹推进，成品出炉后<strong>另开全新空白窗口</strong>，只传成品和原始依据，专门找硬伤。</p>
 
+            <!-- FIG 04：红白脸视角隔离图 -->
             <figure class="article-figure">
               <div class="diagram-card">
-                <svg viewBox="0 0 720 338" role="img" aria-label="单窗口自查陷阱与红白脸独立挑刺协作对比图">
+                <svg viewBox="0 0 400 242" role="img" aria-label="同窗自查护短与双窗隔离独立挑刺对比图">
                   <defs>
-                    <marker id="arr-4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    </marker>
-                    <marker id="arr-4-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--ok)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <marker id="arr-s4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </marker>
                   </defs>
-                  <rect x="0" y="0" width="720" height="338" rx="10" fill="var(--ground)"/>
+                  <rect x="0" y="0" width="400" height="242" rx="10" fill="var(--ground)"/>
 
-                  <!-- 左侧：单窗口自查 -->
-                  <rect x="20" y="20" width="228" height="298" rx="10" fill="var(--surface-muted)" stroke="var(--line)"/>
-                  <text x="134" y="48" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink-secondary)">常见误区：自己查自己</text>
+                  <!-- 上：误区 -->
+                  <rect x="18" y="16" width="364" height="52" rx="8" fill="var(--danger-soft)" stroke="var(--danger)" stroke-opacity="0.45"/>
+                  <text x="34" y="38" font-size="13.5" font-weight="700" fill="var(--danger)">✕ 同窗自查</text>
+                  <text x="34" y="57" font-size="13" fill="var(--ink-secondary)">刚写完又自审 → 护短夸好、漏掉硬伤</text>
 
-                  <rect x="38" y="72" width="192" height="66" rx="8" fill="var(--surface)" stroke="var(--line-strong)"/>
-                  <text x="134" y="98" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">同一个对话窗口</text>
-                  <text x="134" y="120" text-anchor="middle" font-size="11.5" fill="var(--ink-quiet)">刚写完方案，又当审稿人</text>
+                  <!-- 下：推荐双窗隔离 -->
+                  <rect x="18" y="82" width="364" height="146" rx="10" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.6"/>
+                  <text x="200" y="106" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ok)">✓ 红白脸双窗隔离</text>
 
-                  <path d="M180 144 C210 166, 210 194, 180 210" fill="none" stroke="var(--danger)" stroke-width="1.8" stroke-dasharray="4 3"/>
-                  <text x="134" y="180" text-anchor="middle" font-size="12" font-weight="600" fill="var(--danger)">带着“护短滤镜”</text>
+                  <rect x="32" y="120" width="122" height="58" rx="8" fill="var(--slate-soft)" stroke="var(--slate)"/>
+                  <text x="93" y="144" text-anchor="middle" font-size="14" font-weight="700" fill="var(--slate)">窗口 A 总管</text>
+                  <text x="93" y="166" text-anchor="middle" font-size="12.5" fill="var(--ink-secondary)">拆活 · 起草</text>
 
-                  <rect x="38" y="216" width="192" height="78" rx="8" fill="var(--danger-soft)" stroke="var(--danger)" stroke-opacity="0.4"/>
-                  <text x="134" y="242" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--danger)">结果：王婆卖瓜</text>
-                  <text x="134" y="263" text-anchor="middle" font-size="11.5" fill="var(--ink-secondary)">只挑边角措辞，真正</text>
-                  <text x="134" y="280" text-anchor="middle" font-size="11.5" fill="var(--ink-secondary)">的逻辑硬伤全漏掉</text>
+                  <text x="200" y="138" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">成品 + 原材</text>
+                  <line x1="160" y1="149" x2="238" y2="149" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-s4)"/>
+                  <text x="200" y="168" text-anchor="middle" font-size="11.5" fill="var(--ink-quiet)">不传聊天史</text>
 
-                  <!-- 右侧：红白脸隔离 -->
-                  <rect x="266" y="20" width="434" height="298" rx="10" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.5"/>
-                  <text x="483" y="48" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ok)">推荐做法：主总管 + 全新空白窗口“挑刺员”</text>
+                  <rect x="246" y="120" width="122" height="58" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+                  <text x="307" y="144" text-anchor="middle" font-size="14" font-weight="700" fill="var(--accent)">窗口 B 挑刺</text>
+                  <text x="307" y="166" text-anchor="middle" font-size="12.5" fill="var(--ink-secondary)">空白窗查硬伤</text>
 
-                  <!-- 主总管 -->
-                  <rect x="284" y="72" width="166" height="96" rx="8" fill="var(--slate-soft)" stroke="var(--slate)" stroke-width="1.3"/>
-                  <text x="367" y="98" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--slate)">窗口 A · 主总管</text>
-                  <text x="367" y="120" text-anchor="middle" font-size="11.5" fill="var(--ink-secondary)">拆解任务、读资料</text>
-                  <text x="367" y="138" text-anchor="middle" font-size="11.5" fill="var(--ink-secondary)">起草方案与整合修改</text>
-                  <text x="367" y="156" text-anchor="middle" font-size="11" fill="var(--ink-quiet)">同批文件留在同窗口</text>
-
-                  <!-- 传递成品与原材箭头 -->
-                  <text x="484" y="106" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--accent)">交成品+原材</text>
-                  <line x1="454" y1="118" x2="512" y2="118" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-4)"/>
-                  <text x="484" y="136" text-anchor="middle" font-size="10" fill="var(--ink-quiet)">不传聊天史</text>
-
-                  <!-- 独立挑刺员 -->
-                  <rect x="518" y="72" width="164" height="96" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
-                  <text x="600" y="98" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--accent)">窗口 B · 挑刺员</text>
-                  <text x="600" y="120" text-anchor="middle" font-size="11.5" fill="var(--ink)">全新空白上下文</text>
-                  <text x="600" y="138" text-anchor="middle" font-size="11.5" fill="var(--ink-secondary)">只读成品 + 原始材料</text>
-                  <text x="600" y="156" text-anchor="middle" font-size="11" fill="var(--accent)" font-weight="600">专找事实错与逻辑洞</text>
-
-                  <!-- 过滤规则横条 -->
-                  <rect x="284" y="196" width="398" height="102" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-opacity="0.5"/>
-                  <text x="483" y="220" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ok)">三条铁规：让挑刺有价值，而不是制造噪声</text>
-                  <text x="302" y="244" font-size="12" fill="var(--ink)">1. 必须拿出证据（原文哪页、哪行数字对不上），严禁空口猜测</text>
-                  <text x="302" y="265" font-size="12" fill="var(--ink)">2. 区分“必须改的硬伤”和“可改可不改的措辞”，少吹毛求疵</text>
-                  <text x="302" y="286" font-size="12" fill="var(--ink)">3. 同一份稿件审查不超过 3 轮，避免陷入没完没了的改稿内耗</text>
-
-                  <line x1="600" y1="168" x2="600" y2="192" stroke="var(--ok)" stroke-width="1.8" marker-end="url(#arr-4-ok)"/>
+                  <rect x="32" y="190" width="336" height="26" rx="6" fill="var(--ok-soft)"/>
+                  <text x="200" y="208" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ok)">只报有证据的真硬伤 · 少吹毛求疵 · 最多 3 轮</text>
                 </svg>
               </div>
-              <figcaption><span class="fig-tag">FIG 05</span>独立窗口的价值不是“换了个更聪明的 AI”，而是换了一双没看过草稿的冷静眼睛</figcaption>
+              <figcaption><span class="fig-tag">FIG 04</span>开空白窗不是换更聪明的 AI，而是换一双没看过草稿的冷静眼睛</figcaption>
             </figure>
 
             <div class="note-box">
-              <strong>总管授权口令与开窗边界：</strong> 给主窗口定一句“可逆小事你先定并事后告知；改口径、删底稿或对外发信必须先停下给方案等我拍板”。平时不必乱开窗口，只在三类场景另开新窗：① 切换完全不同的任务；② 需要冷静挑刺核查；③ 多个互不干扰的子任务并行（如文案与预算分开做）。
+              <strong>总管边界与开窗原则：</strong> 告诉主窗口“可逆小事你先定并事后告知；改口径、删底稿或对外发信必须先停下给方案等我拍板”。平时不必乱开窗，只在<strong>换新任务、冷静挑刺、独立子任务并行</strong>时另开。
             </div>
 
             <div class="prompt-card">
               <div class="snippet-bar">
-                <span class="snippet-title">样例 4 · 职场场景：新开空白窗口，当“冷静挑刺审稿人”</span>
+                <span class="snippet-title">样例 4 · 职场：新开空白窗口做“冷静挑刺”</span>
                 <div class="snippet-actions">
-                  <button class="copy-btn" type="button" data-copy-target="prompt-4">复制推荐提示词</button>
+                  <button class="copy-btn" type="button" data-copy-target="prompt-4">复制提示词</button>
                 </div>
               </div>
-              <div class="bad-prompt"><span class="bad-tag">踩坑问法</span>（在原对话里问）帮我看看刚才写好的合作报价方案有没有问题？</div>
-              <p id="prompt-4" class="prompt-text"><span class="good-tag">推荐提示词</span>你是一位挑剔的甲方采购，没看过起草过程。请对照《需求清单》与《报价方案》做硬伤核查：
+              <div class="bad-prompt"><span class="bad-tag">踩坑</span>（在原对话问）帮我看看刚才写好的报价方案有没有问题？</div>
+              <p id="prompt-4" class="prompt-text"><span class="good-tag">推荐</span>你是挑剔的甲方采购，没看过起草过程。对照《需求清单》和《报价方案》只抓硬伤：
 1. 找出数据打架、漏需求、承诺含糊易扯皮的问题；
 2. 每条必须标页码/段落作证，无证据不写；
 3. 不挑修辞标点，按“致命硬伤 / 建议补充”输出。</p>
@@ -1756,98 +1682,80 @@
           <section id="sec-5" class="article-section">
             <h2 class="section-heading">
               <span class="section-num-badge">05</span>
-              <span>长任务不跑偏：记笔记、验成品、果断止损</span>
+              <span>长任务不跑偏：备忘录、验成品、果断止损</span>
             </h2>
-            <p>跨天复杂任务最怕两种失控：一是<strong>聊久后忘了当初为何这么定</strong>；二是<strong>一处改不对来回扯皮越改越乱</strong>。解法很朴素：一靠<strong>《交接备忘录》</strong>，二靠清晰的<strong>阶梯止损线</strong>。</p>
+            <p>跨天任务最怕隔天失忆和越改越乱。一靠文件夹里随时更新的<strong>《交接备忘录》</strong>（记清“当初为何这么定、哪条路已试过不通”），二靠<strong>三阶止损梯</strong>果断止损：</p>
 
+            <!-- FIG 05：备忘录接力 + 三阶上升止损梯 -->
             <figure class="article-figure">
               <div class="diagram-card">
-                <svg viewBox="0 0 720 350" role="img" aria-label="长任务交接备忘录与阶梯止损逃生路线图">
+                <svg viewBox="0 0 400 264" role="img" aria-label="交接备忘录跨天接力与三阶止损阶梯图">
                   <defs>
-                    <marker id="arr-5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--slate)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-                    </marker>
-                    <marker id="arr-5-warn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <marker id="arr-s5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--slate)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </marker>
                   </defs>
-                  <rect x="0" y="0" width="720" height="350" rx="10" fill="var(--ground)"/>
+                  <rect x="0" y="0" width="400" height="264" rx="10" fill="var(--ground)"/>
 
-                  <!-- 上半部：长任务交接备忘录 -->
-                  <text x="24" y="28" font-size="13.5" font-weight="700" fill="var(--ink)">① 长任务防失忆：让 AI 随时维护一份《交接备忘录》</text>
+                  <!-- 上半：备忘录接力 -->
+                  <text x="200" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">① 跨天防失忆：靠《交接备忘录》接力</text>
+                  <rect x="20" y="42" width="84" height="44" rx="8" fill="var(--surface)" stroke="var(--line-strong)"/>
+                  <text x="62" y="69" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">第 1 天</text>
 
-                  <rect x="24" y="44" width="136" height="96" rx="8" fill="var(--surface)" stroke="var(--line-strong)"/>
-                  <text x="92" y="74" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">第 1 天推进</text>
-                  <text x="92" y="96" text-anchor="middle" font-size="11.5" fill="var(--ink-secondary)">调研、拍板方向</text>
-                  <text x="92" y="116" text-anchor="middle" font-size="11.5" fill="var(--ink-quiet)">顺手记下偏离原因</text>
+                  <line x1="108" y1="64" x2="128" y2="64" stroke="var(--slate)" stroke-width="2" marker-end="url(#arr-s5)"/>
 
-                  <line x1="164" y1="92" x2="196" y2="92" stroke="var(--slate)" stroke-width="1.8" marker-end="url(#arr-5)"/>
+                  <rect x="134" y="38" width="132" height="52" rx="8" fill="var(--slate-soft)" stroke="var(--slate)" stroke-width="1.6"/>
+                  <text x="200" y="60" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--slate)">交接备忘录</text>
+                  <text x="200" y="79" text-anchor="middle" font-size="12" fill="var(--ink-secondary)">目标·决策·弯路·下步</text>
 
-                  <rect x="202" y="40" width="316" height="104" rx="10" fill="var(--slate-soft)" stroke="var(--slate)" stroke-width="1.6"/>
-                  <text x="360" y="64" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--slate)">《交接备忘录》· 仅记 4 样干货</text>
-                  <text x="220" y="88" font-size="12" fill="var(--ink)">• 最终目标是什么</text>
-                  <text x="372" y="88" font-size="12" fill="var(--ink)">• 拍板了什么及原因</text>
-                  <text x="220" y="110" font-size="12" fill="var(--ink)">• 哪条弯路已试过不通</text>
-                  <text x="372" y="110" font-size="12" fill="var(--ink)">• 下一步该从哪接着干</text>
-                  <text x="360" y="132" text-anchor="middle" font-size="11" fill="var(--ink-quiet)">光看成品看不出“当初为何舍弃方案 B”，备忘录专记这个</text>
+                  <line x1="270" y1="64" x2="290" y2="64" stroke="var(--slate)" stroke-width="2" marker-end="url(#arr-s5)"/>
 
-                  <line x1="522" y1="92" x2="554" y2="92" stroke="var(--slate)" stroke-width="1.8" marker-end="url(#arr-5)"/>
+                  <rect x="296" y="42" width="84" height="44" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.5"/>
+                  <text x="338" y="69" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ok)">隔天秒接</text>
 
-                  <rect x="560" y="44" width="136" height="96" rx="8" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.4"/>
-                  <text x="628" y="74" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ok)">隔天 / 换新窗</text>
-                  <text x="628" y="96" text-anchor="middle" font-size="11.5" fill="var(--ink)">先读备忘录再动工</text>
-                  <text x="628" y="116" text-anchor="middle" font-size="11.5" fill="var(--ok)" font-weight="600">秒接上下文不走偏</text>
+                  <line x1="24" y1="108" x2="376" y2="108" stroke="var(--line)" stroke-dasharray="4 4"/>
 
-                  <!-- 分隔线 -->
-                  <line x1="24" y1="166" x2="696" y2="166" stroke="var(--line)" stroke-dasharray="4 4"/>
+                  <!-- 下半：三阶上升止损梯 -->
+                  <text x="200" y="132" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">② 遇到跑偏：走三阶止损梯</text>
 
-                  <!-- 下半部：阶梯止损线 -->
-                  <text x="24" y="194" font-size="13.5" font-weight="700" fill="var(--ink)">② 遇到跑偏怎么办：果断执行“阶梯止损线”</text>
+                  <!-- 1 阶 -->
+                  <rect x="20" y="198" width="112" height="52" rx="8" fill="var(--warn-soft)" stroke="var(--warn)" stroke-width="1.4"/>
+                  <text x="76" y="220" text-anchor="middle" font-size="13" font-weight="700" fill="var(--warn)">1. 首次跑偏</text>
+                  <text x="76" y="240" text-anchor="middle" font-size="12.5" fill="var(--ink)">立刻打断纠正</text>
 
-                  <rect x="24" y="212" width="202" height="114" rx="8" fill="var(--surface)" stroke="var(--line-strong)"/>
-                  <rect x="36" y="224" width="76" height="22" rx="11" fill="var(--warn-soft)"/>
-                  <text x="74" y="239" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--warn)">首次跑偏</text>
-                  <text x="36" y="268" font-size="13" font-weight="700" fill="var(--ink)">立刻打断、回到分叉点</text>
-                  <text x="36" y="290" font-size="11.5" fill="var(--ink-secondary)">开局前两轮盯紧一点，</text>
-                  <text x="36" y="308" font-size="11.5" fill="var(--ink-secondary)">发现方向不对马上喊停纠正</text>
+                  <!-- 2 阶 -->
+                  <rect x="144" y="172" width="112" height="78" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+                  <text x="200" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="var(--accent)">2. 连改 2 次</text>
+                  <text x="200" y="218" text-anchor="middle" font-size="12.5" fill="var(--ink)">别争第 3 次</text>
+                  <text x="200" y="238" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--accent)">留坑开空白窗</text>
 
-                  <line x1="230" y1="269" x2="254" y2="269" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arr-5-warn)"/>
-
-                  <rect x="259" y="212" width="202" height="114" rx="8" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.4"/>
-                  <rect x="271" y="224" width="96" height="22" rx="11" fill="var(--accent-soft)"/>
-                  <text x="319" y="239" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">连改 2 次不对</text>
-                  <text x="271" y="268" font-size="13" font-weight="700" fill="var(--accent)">别争第 3 次，留坑开新窗</text>
-                  <text x="271" y="290" font-size="11.5" fill="var(--ink-secondary)">让它写下“哪里走不通”，</text>
-                  <text x="271" y="308" font-size="11.5" fill="var(--ink-secondary)">带新开场白另开空白窗口</text>
-
-                  <line x1="465" y1="269" x2="489" y2="269" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#arr-5-warn)"/>
-
-                  <rect x="494" y="212" width="202" height="114" rx="8" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="1.6"/>
-                  <rect x="506" y="224" width="96" height="22" rx="11" fill="var(--surface)"/>
-                  <text x="554" y="239" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--danger)">核查超 3 轮</text>
-                  <text x="506" y="268" font-size="13" font-weight="700" fill="var(--danger)">彻底叫停，人来重审目标</text>
-                  <text x="506" y="290" font-size="11.5" fill="var(--ink)">反复修补仍冒新问题时，</text>
-                  <text x="506" y="308" font-size="11.5" fill="var(--ink)">退一步由人拆解或接手</text>
+                  <!-- 3 阶 -->
+                  <rect x="268" y="146" width="112" height="104" rx="8" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="1.7"/>
+                  <text x="324" y="172" text-anchor="middle" font-size="13" font-weight="700" fill="var(--danger)">3. 核查超 3 轮</text>
+                  <text x="324" y="196" text-anchor="middle" font-size="12.5" fill="var(--ink)">彻底叫停</text>
+                  <text x="324" y="218" text-anchor="middle" font-size="12.5" fill="var(--ink)">人退一步</text>
+                  <text x="324" y="238" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--danger)">重审或接手</text>
                 </svg>
               </div>
-              <figcaption><span class="fig-tag">FIG 06</span>与其在混乱的长对话里苦苦补救，不如带着踩坑总结清爽重开</figcaption>
+              <figcaption><span class="fig-tag">FIG 05</span>对话一旦被错误试探污染，留坑重开几乎总比苦苦纠缠更快</figcaption>
             </figure>
 
-            <p><strong>怎么验成品才省心不踩雷？</strong> 一是让它把多方案做成<strong>一页可视化对比页</strong>（在软件预览或双击用浏览器打开，勾选点按钮就会复制成文字，粘回对话框就行）；二是改重要旧稿或表格时，务必让它附<strong>《修改前后对照表》</strong>和关键数字核对证据，防偷偷改丢，别轻信一句“已全部改好”。</p>
-            <div class="note-box">
-              <strong>按风险分级把关：</strong> 内部草稿抽查放行；常规汇报独立挑刺后人扫一眼；对外报价、合同与财务公告必须人工逐项核原件（AI 审批永不替人签字）。收长成品前顺手要一份<strong>《交付自查单》</strong>：哪处最难挽回、哪些已核原件、哪些没来得及查。
-            </div>
+            <ul>
+              <li><strong>可视化验收</strong>：让 AI 把多方案做成一页对比网页（在软件预览或浏览器打开，勾选点按钮会自动复制成文字，粘回对话框就行）。</li>
+              <li><strong>改旧稿防删丢</strong>：修订合同、制度或表格时，必让它附<strong>《修改前后对照表》</strong>与关键数字核对证据，别轻信一句“已全部改好”。</li>
+              <li><strong>按风险分级把关</strong>：内部草稿抽查放行；常规汇报挑刺后人扫一眼；对外报价、合同与财务公告必须人工逐项核原件（AI 永不替人签字），收长成品前顺手要一份<strong>《交付自查单》</strong>（哪处最难挽回、哪些已核原件、哪些没查）。</li>
+            </ul>
 
             <div class="prompt-card">
               <div class="snippet-bar">
-                <span class="snippet-title">样例 5 · 职场长任务：交接备忘录 + 一页可视化决策表</span>
+                <span class="snippet-title">样例 5 · 职场长任务：交接备忘录 + 一页决策对比页</span>
                 <div class="snippet-actions">
-                  <button class="copy-btn" type="button" data-copy-target="prompt-5">复制推荐提示词</button>
+                  <button class="copy-btn" type="button" data-copy-target="prompt-5">复制提示词</button>
                 </div>
               </div>
-              <div class="bad-prompt"><span class="bad-tag">踩坑问法</span>你帮我把这个季度复盘和明年的规划都写在一篇文档里，写详细点。</div>
-              <p id="prompt-5" class="prompt-text"><span class="good-tag">推荐提示词</span>季度复盘会分几天做。请先建一份《复盘交接备忘录》文档，随时记下目标、拍板原因、走不通的弯路与下一步，每次续做先读它；偏离原案时选更稳做法并注明理由。
-同时别给我万字长文——先做一页网页对比表，并排列出 3 套明年方案的利弊与预算，加个“复制已选方案”按钮，我勾完发回给你深化。</p>
+              <div class="bad-prompt"><span class="bad-tag">踩坑</span>把这个季度复盘和明年规划都写进一篇文档，写详细点。</div>
+              <p id="prompt-5" class="prompt-text"><span class="good-tag">推荐</span>季度复盘分几天做。请建一份《复盘交接备忘录》文档，随时记下目标、拍板原因、走不通的弯路与下一步，每次续做先读它；偏离原案时选更稳做法并注明理由。
+另外别给万字长文——先做一页网页对比表，并排列出 3 套明年方案的利弊与预算，加个“复制已选方案”按钮，我勾完发回给你深化。</p>
             </div>
           </section>
 
@@ -1855,165 +1763,125 @@
           <section id="sec-6" class="article-section">
             <h2 class="section-heading">
               <span class="section-num-badge">06</span>
-              <span>避坑清单、过时习惯与最终能达到的效果</span>
+              <span>避坑清单与最终能达到的效果</span>
             </h2>
-            <p>把新手最常踩的 <strong>6 个坑</strong> 与早已过时的 <strong>4 个旧习惯</strong> 收进这张避雷图，卡壳时扫一眼就能定位：</p>
+            <p>协作卡壳时，先扫一眼这 <strong>6 个高频坑</strong> 和 <strong>4 个该扔掉的旧习惯</strong>：</p>
 
-            <figure class="article-figure">
-              <div class="diagram-card">
-                <svg viewBox="0 0 720 398" role="img" aria-label="新手 6 大高频避坑地图与 4 个该扔掉的过时习惯">
-                  <rect x="0" y="0" width="720" height="398" rx="10" fill="var(--ground)"/>
-                  <text x="24" y="28" font-size="14" font-weight="700" fill="var(--danger)">高频避雷：新手最容易掉的 6 个坑</text>
-
-                  <!-- 第一排 3 个坑 -->
-                  <rect x="24" y="42" width="214" height="106" rx="8" fill="var(--surface)" stroke="var(--danger)" stroke-opacity="0.45"/>
-                  <text x="38" y="64" font-size="12.5" font-weight="700" fill="var(--danger)">坑 1 · 让它自改验收标准</text>
-                  <text x="38" y="86" font-size="11.5" fill="var(--ink-secondary)">资料找不齐时，AI 会偷偷</text>
-                  <text x="38" y="104" font-size="11.5" fill="var(--ink-secondary)">放宽标准甚至凑数过关。</text>
-                  <text x="38" y="128" font-size="11.5" font-weight="700" fill="var(--ok)">避法：验收清单由你锁定</text>
-
-                  <rect x="253" y="42" width="214" height="106" rx="8" fill="var(--surface)" stroke="var(--danger)" stroke-opacity="0.45"/>
-                  <text x="267" y="64" font-size="12.5" font-weight="700" fill="var(--danger)">坑 2 · 只给形容词不给样例</text>
-                  <text x="267" y="86" font-size="11.5" fill="var(--ink-secondary)">说“专业、简洁、有温度”，</text>
-                  <text x="267" y="104" font-size="11.5" fill="var(--ink-secondary)">它和你的理解差十万八千里。</text>
-                  <text x="267" y="128" font-size="11.5" font-weight="700" fill="var(--ok)">避法：直接丢 1 篇满意范文</text>
-
-                  <rect x="482" y="42" width="214" height="106" rx="8" fill="var(--surface)" stroke="var(--danger)" stroke-opacity="0.45"/>
-                  <text x="496" y="64" font-size="12.5" font-weight="700" fill="var(--danger)">坑 3 · 规矩越堆越长不清理</text>
-                  <text x="496" y="86" font-size="11.5" fill="var(--ink-secondary)">把陈年要求全塞进背景卡，</text>
-                  <text x="496" y="104" font-size="11.5" fill="var(--ink-secondary)">结果真正关键的被淹没。</text>
-                  <text x="496" y="128" font-size="11.5" font-weight="700" fill="var(--ok)">避法：常驻说明 ≤ 1 页纸</text>
-
-                  <!-- 第二排 3 个坑 -->
-                  <rect x="24" y="160" width="214" height="106" rx="8" fill="var(--surface)" stroke="var(--danger)" stroke-opacity="0.45"/>
-                  <text x="38" y="182" font-size="12.5" font-weight="700" fill="var(--danger)">坑 4 · 不说底线导致太保守</text>
-                  <text x="38" y="204" font-size="11.5" fill="var(--ink-secondary)">不讲清哪些可放手、哪些</text>
-                  <text x="38" y="222" font-size="11.5" fill="var(--ink-secondary)">真不能碰，它动不动就拒绝。</text>
-                  <text x="38" y="246" font-size="11.5" font-weight="700" fill="var(--ok)">避法：明写安全边界与权限</text>
-
-                  <rect x="253" y="160" width="214" height="106" rx="8" fill="var(--surface)" stroke="var(--danger)" stroke-opacity="0.45"/>
-                  <text x="267" y="182" font-size="12.5" font-weight="700" fill="var(--danger)">坑 5 · 盲信数据直接发老板</text>
-                  <text x="267" y="204" font-size="11.5" fill="var(--ink-secondary)">文笔太流畅最容易让人放松</text>
-                  <text x="267" y="222" font-size="11.5" fill="var(--ink-secondary)">警惕，悄悄夹带编造数字。</text>
-                  <text x="267" y="246" font-size="11.5" font-weight="700" fill="var(--ok)">避法：高风险对外人眼核源</text>
-
-                  <rect x="482" y="160" width="214" height="106" rx="8" fill="var(--surface)" stroke="var(--danger)" stroke-opacity="0.45"/>
-                  <text x="496" y="182" font-size="12.5" font-weight="700" fill="var(--danger)">坑 6 · 踩过十次还不立规矩</text>
-                  <text x="496" y="204" font-size="11.5" fill="var(--ink-secondary)">每次手动改完同一个小毛病</text>
-                  <text x="496" y="222" font-size="11.5" fill="var(--ink-secondary)">就关窗，下周继续重演。</text>
-                  <text x="496" y="246" font-size="11.5" font-weight="700" fill="var(--ok)">避法：错两次就沉淀进模板</text>
-
-                  <!-- 下半部：4 个该扔掉的过时习惯 -->
-                  <line x1="24" y1="286" x2="696" y2="286" stroke="var(--line)" stroke-dasharray="4 4"/>
-                  <text x="24" y="312" font-size="13.5" font-weight="700" fill="var(--ink-quiet)">顺手扔掉这 4 个早已过时的“老土办法”</text>
-
-                  <rect x="24" y="326" width="158" height="54" rx="7" fill="var(--surface-muted)" stroke="var(--line)"/>
-                  <text x="103" y="348" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink-quiet)" text-decoration="line-through">狂打“非常重要！！”</text>
-                  <text x="103" y="368" text-anchor="middle" font-size="11" fill="var(--ink-secondary)">反而易误伤，红线靠锁门</text>
-
-                  <rect x="195" y="326" width="158" height="54" rx="7" fill="var(--surface-muted)" stroke="var(--line)"/>
-                  <text x="274" y="348" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink-quiet)" text-decoration="line-through">写“请认真深度思考”</text>
-                  <text x="274" y="368" text-anchor="middle" font-size="11" fill="var(--ink-secondary)">开输入框旁“深度思考”档</text>
-
-                  <rect x="366" y="326" width="158" height="54" rx="7" fill="var(--surface-muted)" stroke="var(--line)"/>
-                  <text x="445" y="348" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink-quiet)" text-decoration="line-through">反复催“别偷懒做完”</text>
-                  <text x="445" y="368" text-anchor="middle" font-size="11" fill="var(--ink-secondary)">给清验收清单，它会做完</text>
-
-                  <rect x="537" y="326" width="159" height="54" rx="7" fill="var(--surface-muted)" stroke="var(--line)"/>
-                  <text x="616" y="348" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink-quiet)" text-decoration="line-through">把文件夹结构全手抄</text>
-                  <text x="616" y="368" text-anchor="middle" font-size="11" fill="var(--ink-secondary)">助手自己会翻，别浪费字</text>
-                </svg>
+            <div class="pitfall-grid">
+              <div class="pitfall-card">
+                <div class="pitfall-title">坑 1 · 让它自改验收标准</div>
+                <div class="pitfall-fix">资料找不齐时，AI 会偷偷放宽标准凑数。<strong>避法：验收清单由你锁定。</strong></div>
               </div>
-              <figcaption><span class="fig-tag">FIG 07</span>避开这 6 个高频坑、扔掉 4 个旧习惯，你的协作顺畅度会立刻上一个台阶</figcaption>
-            </figure>
+              <div class="pitfall-card">
+                <div class="pitfall-title">坑 2 · 只给形容词不给样例</div>
+                <div class="pitfall-fix">说“专业、有温度”各想各的。<strong>避法：直接丢 1 篇你满意的范文。</strong></div>
+              </div>
+              <div class="pitfall-card">
+                <div class="pitfall-title">坑 3 · 背景卡越堆越长</div>
+                <div class="pitfall-fix">陈年规矩淹没重点。<strong>避法：常驻说明严控 1 页纸，定期清理。</strong></div>
+              </div>
+              <div class="pitfall-card">
+                <div class="pitfall-title">坑 4 · 不说底线导致过度保守</div>
+                <div class="pitfall-fix">分不清禁区它动不动就拒答。<strong>避法：明写哪些可放手、哪些碰不得。</strong></div>
+              </div>
+              <div class="pitfall-card">
+                <div class="pitfall-title">坑 5 · 盲信流畅文笔直接发老板</div>
+                <div class="pitfall-fix">写得越顺越易藏编造数字。<strong>避法：高风险对外人眼逐项核原件。</strong></div>
+              </div>
+              <div class="pitfall-card">
+                <div class="pitfall-title">坑 6 · 踩坑十次还不立规矩</div>
+                <div class="pitfall-fix">每次手动改完就关窗下周重演。<strong>避法：常规毛病错两次就写进模板。</strong></div>
+              </div>
+            </div>
+
+            <div class="obsolete-list" aria-label="四个该扔掉的过时习惯">
+              <div class="obsolete-item"><s>狂打“非常重要！！！”</s>易误伤其他规则，零例外红线靠权限锁死</div>
+              <div class="obsolete-item"><s>反复写“请认真深度思考”</s>直接开输入框旁的“深度思考”档更管用</div>
+              <div class="obsolete-item"><s>不断催它“别偷懒做完”</s>给清验收清单，现代助手自己会跑完</div>
+              <div class="obsolete-item"><s>把文件夹结构手抄进提示词</s>助手自己会翻目录，省下字数写原则</div>
+            </div>
 
             <h3 id="sec-6-1" class="sub-heading">把踩坑变成越用越顺的“复利”</h3>
-            <p>AI 犯错先别急着堆新规矩，先反问一句：<strong>“你当初缺什么信息，才能第一次就做对？”</strong>能补资料或连工具就从源头解决；若同一类习惯毛病仍连错两次，再让它简短补进背景卡或模板。每周重复的杂活，用助手的<strong>定时任务</strong>自动跑完<strong>只存草稿箱</strong>等你签收。</p>
+            <p>AI 犯错别急着堆规矩，先反问：<strong>“你当初缺什么信息，才能第一次就做对？”</strong>能补资料或连工具就从源头解决；同一类习惯毛病连错两次，再简短补进背景卡。每周重复的杂活，用助手的<strong>定时任务</strong>自动跑完<strong>只存草稿箱</strong>等你签收。</p>
 
             <div class="prompt-card">
               <div class="snippet-bar">
-                <span class="snippet-title">样例 6 · 生活 / 学习通用：速读陌生领域长文档</span>
+                <span class="snippet-title">样例 6 · 生活 / 学习：速读陌生领域长文档</span>
                 <div class="snippet-actions">
-                  <button class="copy-btn" type="button" data-copy-target="prompt-6">复制推荐提示词</button>
+                  <button class="copy-btn" type="button" data-copy-target="prompt-6">复制提示词</button>
                 </div>
               </div>
-              <div class="bad-prompt"><span class="bad-tag">踩坑问法</span>帮我总结一下这份 40 页的体检/购房/合同 PDF。</div>
-              <p id="prompt-6" class="prompt-text"><span class="good-tag">推荐提示词</span>我是外行。请读完这份长文档，生成一份“看一遍就懂”的单页图解：
+              <div class="bad-prompt"><span class="bad-tag">踩坑</span>帮我总结一下这份 40 页的体检/购房/合同 PDF。</div>
+              <p id="prompt-6" class="prompt-text"><span class="good-tag">推荐</span>我是外行。请读完这份长文档，生成一份“看一遍就懂”的单页图解：
 1. 3 句话讲清核心结论；
 2. 挑出最需警惕的 3~5 个条款/异常项，附页码和大白话解释；
 3. 文末加“踩坑清单”和“最该问专业人士的 3 个问题”。</p>
             </div>
 
             <h3 id="sec-6-2" class="sub-heading">最终能达到什么效果？</h3>
-            <p>跑顺两三周后，<strong>AI 不会替代你的品味、判断与责任，但它会接管 80% 的搜集、起草、核对与重复整理</strong>。看看改造前后的真实对比：</p>
+            <p>跑顺两三周后，<strong>AI 不会替代你的品味与责任，但它会接管 80% 的搜集、起草、核对与重复整理</strong>。以“筹备一场重点客户分享会”为例——你会从 2 天焦头烂额的搬砖救火员，变成只做 3 次关键拍板（定调 → 核挑刺报告 → 签发邀请函）、2 小时高质量交付的指挥官，且整套流程沉淀成模板越用越快：</p>
 
+            <!-- FIG 06：改造前后耗时对比条 + 复利飞轮 -->
             <figure class="article-figure">
               <div class="diagram-card">
-                <svg viewBox="0 0 720 392" role="img" aria-label="改造前与改造后的人机协作全景对比及复利飞轮图">
+                <svg viewBox="0 0 400 262" role="img" aria-label="改造前2天与改造后2小时耗时对比及复利飞轮图">
                   <defs>
-                    <marker id="arr-6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--ok)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    <marker id="arr-s6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                      <path d="M1 1.5L8.5 5L1 8.5" fill="none" stroke="var(--ok)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </marker>
                   </defs>
-                  <rect x="0" y="0" width="720" height="392" rx="10" fill="var(--ground)"/>
-                  <text x="360" y="28" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">真实体感对比：以“筹备一场重点客户分享会”为例</text>
+                  <rect x="0" y="0" width="400" height="262" rx="10" fill="var(--ground)"/>
 
-                  <!-- 左：改造前 -->
-                  <rect x="20" y="46" width="328" height="218" rx="10" fill="var(--surface-muted)" stroke="var(--line)"/>
-                  <text x="184" y="72" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink-secondary)">改造前：人当搬砖工 + 救火员（耗 2 天）</text>
+                  <!-- 上：柱状耗时对比 -->
+                  <text x="200" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">① 真实体感对比（以筹备客户分享会为例）</text>
 
-                  <text x="36" y="102" font-size="12" fill="var(--ink-quiet)">• 人手动翻 10 份往期文档，复制粘贴拼议程</text>
-                  <text x="36" y="128" font-size="12" fill="var(--ink-quiet)">• 问一句 AI 答一句，文风东拼西凑像机器人</text>
-                  <text x="36" y="154" font-size="12" fill="var(--ink-quiet)">• 闷头看几千字大纲，漏掉场地时间冲突</text>
-                  <text x="36" y="180" font-size="12" fill="var(--ink-quiet)">• 反复扯皮改稿 6 轮，越改越偏只能自己重写</text>
-                  <text x="36" y="206" font-size="12" fill="var(--ink-quiet)">• 忙完筋疲力尽，下次办活动一切重头再来</text>
-                  <rect x="36" y="224" width="296" height="28" rx="6" fill="var(--danger-soft)"/>
-                  <text x="184" y="242" text-anchor="middle" font-size="12" font-weight="700" fill="var(--danger)">结果：人累得要命，还觉得 AI 帮不上大忙</text>
+                  <text x="22" y="54" font-size="13" font-weight="700" fill="var(--ink-quiet)">改造前</text>
+                  <rect x="74" y="39" width="302" height="22" rx="6" fill="var(--danger-soft)" stroke="var(--danger)" stroke-opacity="0.5"/>
+                  <text x="225" y="55" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--danger)">约 2 天 · 人工搬砖 + 反复救火</text>
 
-                  <!-- 右：改造后 -->
-                  <rect x="372" y="46" width="328" height="218" rx="10" fill="var(--surface)" stroke="var(--ok)" stroke-width="1.6"/>
-                  <text x="536" y="72" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ok)">改造后：人当指挥官，只做 3 次拍板（2 小时）</text>
+                  <text x="22" y="90" font-size="13" font-weight="700" fill="var(--ok)">改造后</text>
+                  <rect x="74" y="75" width="96" height="22" rx="6" fill="var(--ok)"/>
+                  <text x="122" y="91" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">约 2 小时</text>
+                  <text x="180" y="91" font-size="12.5" font-weight="600" fill="var(--ok)">只做 3 次关键拍板</text>
 
-                  <text x="388" y="102" font-size="12" fill="var(--ink)">• <tspan font-weight="700" fill="var(--accent)">拍板 1</tspan>：AI 读完资料反问 4 题，你 2 分钟定调</text>
-                  <text x="388" y="128" font-size="12" fill="var(--ink)">• <tspan font-weight="700" fill="var(--slate)">AI 执行</tspan>：按你的背景卡出 3 套视觉方案 + 预算表</text>
-                  <text x="388" y="154" font-size="12" fill="var(--ink)">• <tspan font-weight="700" fill="var(--accent)">拍板 2</tspan>：开空白窗“挑刺员”查出时间与预算硬伤</text>
-                  <text x="388" y="180" font-size="12" fill="var(--ink)">• <tspan font-weight="700" fill="var(--accent)">拍板 3</tspan>：人核验关键对外邀请函，确认后一键发出</text>
-                  <text x="388" y="206" font-size="12" fill="var(--ink)">• <tspan font-weight="700" fill="var(--ok)">沉淀</tspan>：存成“办会模板”，下次 10 分钟复用</text>
-                  <rect x="388" y="224" width="296" height="28" rx="6" fill="var(--ok-soft)"/>
-                  <text x="536" y="242" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ok)">结果：精力全用在创意与人情，产出稳准快</text>
+                  <line x1="24" y1="114" x2="376" y2="114" stroke="var(--line)" stroke-dasharray="4 4"/>
 
-                  <!-- 底部：复利飞轮 -->
-                  <rect x="20" y="284" width="680" height="90" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.4"/>
-                  <text x="360" y="308" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--accent)">越用越懂你的“复利飞轮”</text>
+                  <!-- 下：真正的 4 节点环形复利飞轮 -->
+                  <text x="200" y="138" text-anchor="middle" font-size="14" font-weight="700" fill="var(--accent)">② 越用越懂你的“复利飞轮”</text>
 
-                  <rect x="40" y="322" width="142" height="38" rx="7" fill="var(--ground)" stroke="var(--line-strong)"/>
-                  <text x="111" y="346" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">放手交办完整任务</text>
-                  <line x1="186" y1="341" x2="210" y2="341" stroke="var(--ok)" stroke-width="1.8" marker-end="url(#arr-6)"/>
+                  <rect x="30" y="154" width="134" height="36" rx="18" fill="var(--surface)" stroke="var(--slate)" stroke-width="1.5"/>
+                  <text x="97" y="177" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">放手交办任务</text>
 
-                  <rect x="215" y="322" width="142" height="38" rx="7" fill="var(--ground)" stroke="var(--line-strong)"/>
-                  <text x="286" y="346" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">独立挑刺发现真问题</text>
-                  <line x1="361" y1="341" x2="385" y2="341" stroke="var(--ok)" stroke-width="1.8" marker-end="url(#arr-6)"/>
+                  <line x1="170" y1="172" x2="228" y2="172" stroke="var(--ok)" stroke-width="2" marker-end="url(#arr-s6)"/>
 
-                  <rect x="390" y="322" width="142" height="38" rx="7" fill="var(--ground)" stroke="var(--line-strong)"/>
-                  <text x="461" y="346" text-anchor="middle" font-size="12" font-weight="600" fill="var(--ink)">错两次沉淀进规矩</text>
-                  <line x1="536" y1="341" x2="560" y2="341" stroke="var(--ok)" stroke-width="1.8" marker-end="url(#arr-6)"/>
+                  <rect x="236" y="154" width="134" height="36" rx="18" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.5"/>
+                  <text x="303" y="177" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">空白窗独立挑刺</text>
 
-                  <rect x="565" y="322" width="118" height="38" rx="7" fill="var(--ok-soft)" stroke="var(--ok)"/>
-                  <text x="624" y="346" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ok)">下次一次做对</text>
+                  <line x1="303" y1="194" x2="303" y2="206" stroke="var(--ok)" stroke-width="2" marker-end="url(#arr-s6)"/>
+
+                  <rect x="236" y="212" width="134" height="36" rx="18" fill="var(--surface)" stroke="var(--warn)" stroke-width="1.5"/>
+                  <text x="303" y="235" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ink)">错两次沉淀规矩</text>
+
+                  <line x1="230" y1="230" x2="172" y2="230" stroke="var(--ok)" stroke-width="2" marker-end="url(#arr-s6)"/>
+
+                  <rect x="30" y="212" width="134" height="36" rx="18" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.7"/>
+                  <text x="97" y="235" text-anchor="middle" font-size="13.5" font-weight="700" fill="var(--ok)">下次一次做对</text>
+
+                  <line x1="97" y1="208" x2="97" y2="196" stroke="var(--ok)" stroke-width="2" marker-end="url(#arr-s6)"/>
                 </svg>
               </div>
-              <figcaption><span class="fig-tag">FIG 08</span>最好的 AI 协作，是把你从琐碎搬砖里解放出来，专心做只有人能做的判断</figcaption>
+              <figcaption><span class="fig-tag">FIG 06</span>把琐碎执行交给 AI，把创意、审美与最终担责留给自己</figcaption>
             </figure>
 
             <blockquote class="callout-quote">
-              <p><strong>今天就试一次：</strong>挑一件本周最头疼的事，先把资料喂给 AI，用<strong>「样例 2」</strong>让它先反问你 4 个问题，出成品后再开空白窗让它挑一次刺（直接套用<strong>「样例 4」</strong>）。跑通这三步，你就跨过了新手门槛。</p>
+              <p><strong>今天就试一次：</strong>挑一件本周最头疼的事，先把资料喂给 AI，用<strong>「样例 2」</strong>让它先反问你 4 个问题，出成品后再开空白窗套用<strong>「样例 4」</strong>挑一次刺。跑通这一遍，你就跨过了新手门槛。</p>
             </blockquote>
           </section>
         </article>
 
         <footer class="article-footer">
           <span>提炼自《AI 编程智能体工程实践笔记》及 9 篇一线实战资料 · 通用无代码转译版</span>
-          <span>零基础 AI 高效协作指南 · 8 图解 + 6 模板</span>
+          <span>零基础 AI 高效协作指南 · 6 图解 + 6 模板</span>
         </footer>
       </div>
     </main>
@@ -2038,7 +1906,7 @@
       const navLinks = Array.from(document.querySelectorAll('.nav-link[data-section]'));
       const themeBtns = Array.from(document.querySelectorAll('[data-theme-toggle]'));
 
-      // 1. 浅色 / 暗色模式切换（默认跟随系统，点击二态切换并持久化）
+      // 1. 浅色 / 暗色模式切换
       function getEffectiveTheme() {
         const explicit = root.dataset.theme;
         if (explicit === 'light' || explicit === 'dark') return explicit;
@@ -2144,7 +2012,7 @@
       }, { passive: true });
       updateScrollUI();
 
-      // 4. 通用复制工具（来源链接、代码块、Prompt 卡片）
+      // 4. 通用复制工具
       async function copyText(text) {
         try {
           if (navigator.clipboard && navigator.clipboard.writeText) {
